@@ -1,7 +1,8 @@
 import * as THREE from "three";
 import { MAT, box, cyl, place } from "./lib.js";
+import { createGrassField } from "./grass.js";
 import {
-  createCoconutTree, createFlowers, createGrass, createGround, createPineTree,
+  createCoconutTree, createFlowers, createGround, createPineTree,
   createPond, createRocks, createRoundTree, createShrub, createStonePath, createYard,
   POND_RADIUS,
 } from "./landscape.js";
@@ -93,22 +94,23 @@ export function buildEnvironment(rand) {
   const trees = {
     round: createRoundTree,
     pine: createPineTree,
-    coco: () => createCoconutTree(r(0.05, 0.12)),
+    coco: (seed) => createCoconutTree(r(0.05, 0.12), seed),
   };
   [
     [-18, -18, "round", 1.2], [-9, -19, "pine", 1], [0, -19.5, "round", 1.1], [9, -19, "pine", 1.1],
     [18, -17.5, "round", 1.2], [-18.5, -4, "coco", 1], [-18, 6, "round", 1], [18.5, 4, "coco", 1.05],
     [18, 13, "round", 1.1], [-17.5, 14.5, "coco", 0.95], [-7.5, 31.5, "round", 0.9], [9, 30, "coco", 1],
     [17, 22, "round", 1], [19, 32, "pine", 0.9], [-19, 33, "pine", 1], [-19.5, 23, "round", 0.8],
-  ].forEach(([x, z, type, scale]) => {
+  ].forEach(([x, z, type, scale], index) => {
     const yaw = type === "pine" ? 0 : rand() * Math.PI * 2;
-    const tree = trees[type]();
+    const tree = trees[type](1201 + index);
     tree.scale.setScalar(scale);
     place(g, tree, x, 0, z, yaw);
   });
 
+  let shrubSeed = 2201;
   const bush = (x, z, size) => {
-    const shrub = createShrub(size, pick([MAT.leaf, MAT.leafDark, MAT.leafLight]));
+    const shrub = createShrub(size, pick([MAT.leaf, MAT.leafDark, MAT.leafLight]), shrubSeed++);
     place(g, shrub, x, 0, z, rand() * 3);
   };
 
@@ -158,13 +160,13 @@ export function buildEnvironment(rand) {
   }
   g.add(createRocks(rocks, rand));
 
-  g.add(createGrass(14000, rand, () => {
+  g.add(createGrassField(14000, rand, () => {
     let x;
     let z;
     do {
       x = r(-21.5, 21.5);
       z = r(-21.5, 35.5);
-    } while (keepOut(x, z));
+    } while (keepOut(x, z, 0.55));
     return [x, z];
   }));
 

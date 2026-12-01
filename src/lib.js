@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { woodTexture, roofTexture, applyWoodUV, rng } from "./textures.js";
+import { woodTexture, roofTexture, turfTexture, applyWoodUV, rng } from "./textures.js";
 
 export { rng };
 
@@ -33,7 +33,7 @@ export const MAT = {
   black: lambert(0x2a2622),
   skin: lambert(0xc99a66),
   bulb: new THREE.MeshBasicMaterial({ color: 0xffe7a3 }),
-  grass: lambert(0x6aa443),
+  grass: lambert(0x658749, { map: turfTexture() }),
   yard: lambert(0xcdb88d),
   banana: lambert(0x9bb35a),
   stone: lambert(0x9d9a90),
@@ -47,7 +47,6 @@ export const MAT = {
   water: lambert(0x4f8fb5),
   lotus: lambert(0xe58fb0),
   // warna per-instance (InstancedMesh) dikalikan dengan putih
-  instance: lambert(0xffffff),
   instanceFlat: lambert(0xffffff, { flatShading: true }),
 };
 
