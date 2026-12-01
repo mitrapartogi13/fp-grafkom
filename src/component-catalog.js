@@ -8,8 +8,9 @@ import {
   createGamelan, createKelir, createLesehan, createStatue, createTable,
 } from "./furniture.js";
 import { createFenceSegment, createGate, createWell } from "./environment.js";
+import { FLOWER_COMPONENTS } from "./flowers.js";
 import {
-  createCoconutTree, createFlowers, createGrass, createGround, createLotus, createPineTree,
+  createCoconutTree, createGrass, createGround, createLotus, createPineTree,
   createPond, createRocks, createRoundTree, createShrub, createSteppingStone, createStonePath,
   createWater, createYard,
 } from "./landscape.js";
@@ -62,7 +63,7 @@ export const COMPONENT_GROUPS = [
       { id: "batu-pijakan", label: "Batu pijakan", create: createSteppingStone },
       { id: "jalan-setapak", label: "Jalan setapak", create: createStonePath },
       { id: "semak", label: "Semak", create: createShrub },
-      { id: "bunga", label: "Bunga taman", create: createFlowers },
+      ...FLOWER_COMPONENTS,
       { id: "teratai", label: "Teratai", create: createLotus },
       { id: "kolam", label: "Kolam teratai", create: createPond },
       { id: "tanah", label: "Tanah dasar", create: createGround },

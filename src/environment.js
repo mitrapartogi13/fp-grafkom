@@ -1,8 +1,9 @@
 import * as THREE from "three";
 import { MAT, box, cyl, place } from "./lib.js";
 import { createGrassField } from "./grass.js";
+import { createFlowers } from "./flowers.js";
 import {
-  createCoconutTree, createFlowers, createGround, createPineTree,
+  createCoconutTree, createGround, createPineTree,
   createPond, createRocks, createRoundTree, createShrub, createStonePath, createYard,
   POND_RADIUS,
 } from "./landscape.js";
@@ -128,13 +129,23 @@ export function buildEnvironment(rand) {
   }
 
   const flowers = [];
-  for (let z = 22; z < 34.5; z += 0.45) for (const s of [-1, 1]) flowers.push([s * r(2.3, 3.4), z + r(-0.15, 0.15)]);
+  const flowerBorderStart = 22;
+  const flowerSpacing = 0.45;
+  for (let z = flowerBorderStart; z < 34.5; z += flowerSpacing) {
+    for (const s of [-1, 1]) flowers.push([s * r(2.3, 3.4), z + r(-0.15, 0.15), "daisy"]);
+  }
   for (let i = 0; i < 40; i++) {
     const a = r(0, Math.PI * 2);
     const d = r(POND.r + 0.9, POND.r + 1.8);
-    flowers.push([POND.x + Math.cos(a) * d, POND.z + Math.sin(a) * d]);
+    flowers.push([POND.x + Math.cos(a) * d, POND.z + Math.sin(a) * d, "forget-me-not"]);
   }
-  for (let i = 0; i < 60; i++) flowers.push([(rand() < 0.5 ? -1 : 1) * r(2.6, 6.4), r(15.6, 20.5)]);
+  for (let i = 0; i < 30; i++) {
+    const z = flowerBorderStart + (i - 0.5) * flowerSpacing;
+    for (const side of [-1, 1]) {
+      const drift = r(-0.065, 0.065);
+      flowers.push([side * (r(2.3, 3.4) + drift), z + r(-0.06, 0.06) - drift, "rose"]);
+    }
+  }
   g.add(createFlowers(flowers, rand));
 
   place(g, createPond(rand, POND.r), POND.x, 0, POND.z);

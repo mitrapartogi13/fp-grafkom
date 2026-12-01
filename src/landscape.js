@@ -3,9 +3,9 @@ import { MAT, ball, cyl, place, rng } from "./lib.js";
 
 export { createCoconutTree, createPineTree, createRoundTree, createShrub } from "./trees.js";
 export { createGrass } from "./grass.js";
+export { createFlowers } from "./flowers.js";
 
 export const POND_RADIUS = 3.2;
-const FLOWER_COLORS = [0xe0403a, 0xf2c230, 0xf5f0e6, 0xe57bb0, 0xf08a2c];
 const ROCK_COLORS = [0x9d9a90, 0x85837a, 0xaaa69a, 0x77756d];
 
 const range = (rand, min, max) => min + (max - min) * rand();
@@ -45,28 +45,6 @@ export function createStonePath(rand = rng(2026), length = 20.1) {
     const x = range(rand, -0.12, 0.12);
     place(group, createSteppingStone(), x, 0, distance - length / 2, rand() * 3);
   }
-  return group;
-}
-
-export function createFlowers(positions = [[0, 0]], rand = rng(2026)) {
-  const group = new THREE.Group();
-  const stems = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.012, 0.012, 0.36, 3).translate(0, 0.18, 0), MAT.leafDark, positions.length);
-  const heads = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.09, 0), MAT.instanceFlat, positions.length);
-  const dummy = new THREE.Object3D();
-  const color = new THREE.Color();
-  positions.forEach(([x, z], i) => {
-    const height = range(rand, 0.8, 1.3);
-    dummy.position.set(x, 0, z);
-    dummy.scale.set(1, height, 1);
-    dummy.updateMatrix();
-    stems.setMatrixAt(i, dummy.matrix);
-    dummy.position.y = 0.36 * height;
-    dummy.scale.setScalar(1);
-    dummy.updateMatrix();
-    heads.setMatrixAt(i, dummy.matrix);
-    heads.setColorAt(i, color.setHex(pick(rand, FLOWER_COLORS)));
-  });
-  group.add(stems, heads);
   return group;
 }
 
