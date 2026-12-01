@@ -4,6 +4,7 @@ import "./style.css";
 import { rng } from "./lib.js";
 import { buildJoglo } from "./joglo.js";
 import { buildEnvironment } from "./environment.js";
+import { setGrassTime } from "./grass.js";
 import { CameraRig, PRESETS } from "./camera.js";
 import { COMPONENT_GROUPS, COMPONENTS } from "./component-catalog.js";
 import { ComponentPreview } from "./component-preview.js";
@@ -272,6 +273,7 @@ let last = performance.now();
 renderer.setAnimationLoop((now) => {
   const dt = Math.min((now - last) / 1000, 0.05);
   last = now;
+  setGrassTime(now / 1000);
   if (activeComponent) {
     preview.controls.update();
     renderer.render(preview.scene, preview.camera);

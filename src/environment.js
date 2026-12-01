@@ -1,7 +1,9 @@
 import * as THREE from "three";
 import { MAT, box, cyl, place } from "./lib.js";
+import { createGrassField } from "./grass.js";
+import { createFlowers } from "./flowers.js";
 import {
-  createCoconutTree, createFlowers, createGrass, createGround, createPineTree,
+  createCoconutTree, createGround, createPineTree,
   createPond, createRocks, createRoundTree, createShrub, createStonePath, createYard,
   POND_RADIUS,
 } from "./landscape.js";
@@ -93,22 +95,23 @@ export function buildEnvironment(rand) {
   const trees = {
     round: createRoundTree,
     pine: createPineTree,
-    coco: () => createCoconutTree(r(0.05, 0.12)),
+    coco: (seed) => createCoconutTree(r(0.05, 0.12), seed),
   };
   [
     [-18, -18, "round", 1.2], [-9, -19, "pine", 1], [0, -19.5, "round", 1.1], [9, -19, "pine", 1.1],
     [18, -17.5, "round", 1.2], [-18.5, -4, "coco", 1], [-18, 6, "round", 1], [18.5, 4, "coco", 1.05],
     [18, 13, "round", 1.1], [-17.5, 14.5, "coco", 0.95], [-7.5, 31.5, "round", 0.9], [9, 30, "coco", 1],
     [17, 22, "round", 1], [19, 32, "pine", 0.9], [-19, 33, "pine", 1], [-19.5, 23, "round", 0.8],
-  ].forEach(([x, z, type, scale]) => {
+  ].forEach(([x, z, type, scale], index) => {
     const yaw = type === "pine" ? 0 : rand() * Math.PI * 2;
-    const tree = trees[type]();
+    const tree = trees[type](1201 + index);
     tree.scale.setScalar(scale);
     place(g, tree, x, 0, z, yaw);
   });
 
+  let shrubSeed = 2201;
   const bush = (x, z, size) => {
-    const shrub = createShrub(size, pick([MAT.leaf, MAT.leafDark, MAT.leafLight]));
+    const shrub = createShrub(size, pick([MAT.leaf, MAT.leafDark, MAT.leafLight]), shrubSeed++);
     place(g, shrub, x, 0, z, rand() * 3);
   };
 
@@ -126,13 +129,23 @@ export function buildEnvironment(rand) {
   }
 
   const flowers = [];
-  for (let z = 22; z < 34.5; z += 0.45) for (const s of [-1, 1]) flowers.push([s * r(2.3, 3.4), z + r(-0.15, 0.15)]);
+  const flowerBorderStart = 22;
+  const flowerSpacing = 0.45;
+  for (let z = flowerBorderStart; z < 34.5; z += flowerSpacing) {
+    for (const s of [-1, 1]) flowers.push([s * r(2.3, 3.4), z + r(-0.15, 0.15), "daisy"]);
+  }
   for (let i = 0; i < 40; i++) {
     const a = r(0, Math.PI * 2);
     const d = r(POND.r + 0.9, POND.r + 1.8);
-    flowers.push([POND.x + Math.cos(a) * d, POND.z + Math.sin(a) * d]);
+    flowers.push([POND.x + Math.cos(a) * d, POND.z + Math.sin(a) * d, "forget-me-not"]);
   }
-  for (let i = 0; i < 60; i++) flowers.push([(rand() < 0.5 ? -1 : 1) * r(2.6, 6.4), r(15.6, 20.5)]);
+  for (let i = 0; i < 30; i++) {
+    const z = flowerBorderStart + (i - 0.5) * flowerSpacing;
+    for (const side of [-1, 1]) {
+      const drift = r(-0.065, 0.065);
+      flowers.push([side * (r(2.3, 3.4) + drift), z + r(-0.06, 0.06) - drift, "rose"]);
+    }
+  }
   g.add(createFlowers(flowers, rand));
 
   place(g, createPond(rand, POND.r), POND.x, 0, POND.z);
@@ -158,13 +171,13 @@ export function buildEnvironment(rand) {
   }
   g.add(createRocks(rocks, rand));
 
-  g.add(createGrass(14000, rand, () => {
+  g.add(createGrassField(14000, rand, () => {
     let x;
     let z;
     do {
       x = r(-21.5, 21.5);
       z = r(-21.5, 35.5);
-    } while (keepOut(x, z));
+    } while (keepOut(x, z, 0.55));
     return [x, z];
   }));
 

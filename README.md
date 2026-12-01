@@ -41,6 +41,7 @@ masuk ke pendopo atau dalem.
 Pilih komponen dari grup **Bangunan**, **Perabot**, atau **Halaman** di menu
 **Tampilan** untuk membukanya di ruang pratinjau. Grup **Halaman** mencakup
 rumput, air, kolam teratai, tiga jenis pohon, batu alam, dan jalan setapak.
+Daisy, mawar, dan forget-me-not masing-masing tersedia sebagai tanaman utuh.
 Seret pada pratinjau untuk mengorbit, lalu gulir atau cubit untuk zoom. **Duplikat**
 menambahkan salinan di samping instance yang sudah ada. Pilih instance untuk
 mengatur posisi, rotasi, skala, atau visibilitasnya. Gunakan **Fokuskan kamera**
@@ -53,12 +54,15 @@ Perubahan pada tiap komponen tersimpan selama tab masih terbuka. Pilih
 
 | File | Isi |
 |---|---|
-| `src/textures.js` | tekstur prosedural kayu dan genteng (CanvasTexture), pemetaan UV kayu |
+| `src/textures.js` | tekstur prosedural kayu, genteng, kulit pohon, dan daun, serta pemetaan UV kayu |
 | `src/lib.js` | material, fungsi bantu `box`, `cyl`, `beam`, `ring` |
 | `src/joglo.js` | perakitan rumah dan fungsi pembuat bebatur, tiang, atap, dinding, pintu, dan lampu |
 | `src/furniture.js` | fungsi pembuat perabot dengan titik asal di lantai |
 | `src/environment.js` | perakitan halaman, pagar, gapura, dan sumur |
-| `src/landscape.js` | fungsi pembuat tanah, jalur, pohon, semak, bunga, kolam, batu, dan rumput |
+| `src/landscape.js` | fungsi pembuat tanah, jalur, kolam, dan batu |
+| `src/flowers.js` | model daisy, mawar, dan forget-me-not serta instancing bunga di halaman |
+| `src/grass.js` | rumpun rumput, animasi angin di GPU, dan detail per petak berdasarkan jarak kamera |
+| `src/trees.js` | model pohon dan semak dengan kanopi bertekstur, serta pelepah kelapa |
 | `src/camera.js` | OrbitControls, PointerLockControls + tabrakan, preset, tur otomatis |
 | `src/component-catalog.js` | daftar komponen dan fungsi pembuat untuk pratinjau |
 | `src/component-preview.js` | adegan terpisah, kamera, dan kontrol instance |
@@ -68,9 +72,12 @@ Perubahan pada tiap komponen tersimpan selama tab masih terbuka. Pilih
 
 - **Geometri dasar:** Box, Cylinder (umpak = silinder 4 sisi), Cone, Icosahedron, Dodecahedron, Plane, Circle.
 - **Geometri kustom:** atap limas terpotong dibuat langsung dari `BufferGeometry` (vertex + normal).
-- **Transformasi dan hierarki:** `Group` untuk pendopo/dalem/perabot. Pintu berputar pada engselnya (pivot). Daun kelapa adalah anak dari mahkota pohon.
+- **Transformasi dan hierarki:** `Group` untuk pendopo, dalem, perabot, dan tiap pohon. Pintu berputar pada engselnya (pivot).
 - **Tekstur dan pemetaan UV:** tekstur kayu dan genteng digambar sendiri di `<canvas>` (tanpa aset luar). UV balok kayu dihitung ulang dari ukuran dunia agar serat mengikuti sumbu terpanjang balok. UV atap dihitung per bidang miring (u = searah tepi atap, v = searah kemiringan) agar baris genteng sejajar cucuran.
-- **Instancing:** rumput (14.000), batu, dan bunga memakai `InstancedMesh` dengan warna per instance.
+- **Instancing:** 14.000 rumpun rumput, batu, bunga, serta daun pohon dan semak memakai `InstancedMesh` dengan warna per instance.
+- **Rumput:** bidang daun transparan disusun menyilang dan miring agar terlihat dari atas. Shader memberi gradasi dari pangkal gelap ke ujung terang dan menggerakkan daun dengan angin. Petak yang jauh memakai geometri rumpun yang lebih sederhana. Teknik ini diadaptasi dari [How to Make The Fluffiest Grass With Three.js](https://tympanus.net/codrops/2025/02/04/how-to-make-the-fluffiest-grass-with-three-js/).
+- **Kanopi pohon dan semak:** bidang daun bertekstur transparan sebagian menghadap kamera melalui vertex shader. Pendekatan ini diadaptasi dari [Creating fluffy trees with Three.js](https://douges.dev/blog/threejs-trees-1).
+- **Bunga:** tabung meruncing membentuk batang dan tangkai. Permukaan melengkung membentuk daun dan mahkota, lalu seluruh bagian digabung menjadi satu geometri per jenis. Susunannya mengacu pada preset bunga [Trees and Flowers dari Alikim](https://alikim.com/_lush/tree/?group=flowers&name=daisy).
 - **Pencahayaan dan shading:** HemisphereLight, DirectionalLight (matahari, bayangan PCF soft), PointLight (lampu gantung), material Lambert, dan flat shading.
 - **Kamera:** perspektif, orbit, first-person, interpolasi posisi (tween), dan jalur spline Catmull-Rom untuk tur.
 - **Tabrakan:** AABB (`Box3`) dari mesh bertanda `solid`, termasuk deteksi tinggi lantai untuk naik anak tangga.

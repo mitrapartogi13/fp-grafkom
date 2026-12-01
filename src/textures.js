@@ -108,6 +108,156 @@ export function roofTexture() {
   return toTexture(c);
 }
 
+export function barkTexture(palm = false) {
+  const size = 256;
+  const [canvas, g] = makeCanvas(size, size);
+  const rand = rng(palm ? 41 : 17);
+  g.fillStyle = palm ? "#8e7863" : "#6d5540";
+  g.fillRect(0, 0, size, size);
+  g.lineCap = "round";
+
+  if (palm) {
+    for (let y = 9; y < size; y += 23) {
+      const bend = 3 + rand() * 5;
+      g.beginPath();
+      g.moveTo(0, y);
+      g.bezierCurveTo(size * 0.25, y + bend, size * 0.75, y - bend, size, y);
+      g.lineWidth = 1.5 + rand() * 2;
+      g.strokeStyle = "rgba(53,38,26,0.55)";
+      g.stroke();
+    }
+  } else {
+    for (let i = 0; i < 150; i++) {
+      const x = rand() * size;
+      const y = rand() * size - 25;
+      const length = 17 + rand() * 112;
+      g.lineWidth = 0.8 + rand() * 4;
+      g.strokeStyle = i % 3 ? "rgba(42,26,17,0.34)" : "rgba(180,144,105,0.31)";
+      g.beginPath();
+      g.moveTo(x, y);
+      g.bezierCurveTo(x + rand() * 9, y + length * 0.3, x - rand() * 8, y + length * 0.7, x + 3, y + length);
+      g.stroke();
+    }
+  }
+
+  for (let i = 0; i < 2000; i++) {
+    g.fillStyle = i % 2 ? "rgba(44,29,20,0.17)" : "rgba(214,174,126,0.16)";
+    g.fillRect(rand() * size, rand() * size, 1 + rand() * 2, 1 + rand() * (palm ? 3 : 7));
+  }
+  return toTexture(canvas);
+}
+
+function drawLeaf(g, x, y, angle, length, width, hue, lightness, needle) {
+  g.save();
+  g.translate(x, y);
+  g.rotate(angle);
+  const shade = g.createLinearGradient(-width / 2, 0, width / 2, 0);
+  shade.addColorStop(0, `hsl(${hue}, 40%, ${lightness - 7}%)`);
+  shade.addColorStop(0.54, `hsl(${hue}, 49%, ${lightness + 6}%)`);
+  shade.addColorStop(1, `hsl(${hue}, 40%, ${lightness}%)`);
+  g.fillStyle = shade;
+  g.beginPath();
+  g.moveTo(0, 0);
+  g.bezierCurveTo(-width * 0.72, -length * 0.36, -width * 0.44, -length * 0.82, 0, -length);
+  g.bezierCurveTo(width * 0.54, -length * 0.73, width * 0.65, -length * 0.25, 0, 0);
+  g.fill();
+  if (!needle) {
+    g.beginPath();
+    g.moveTo(0, -1);
+    g.lineTo(0, -length * 0.84);
+    g.lineWidth = 0.9;
+    g.strokeStyle = "rgba(185,197,116,0.52)";
+    g.stroke();
+  }
+  g.restore();
+}
+
+export function foliageTexture(needles = false) {
+  const [canvas, g] = makeCanvas(256, 256);
+  const rand = rng(needles ? 57 : 28);
+  const twigs = [
+    [129, 227, 126, 33], [129, 195, 46, 148], [129, 174, 212, 116],
+    [128, 139, 62, 79], [127, 114, 188, 56], [126, 83, 90, 45],
+  ];
+  g.lineCap = "round";
+  for (const [x0, y0, x1, y1] of twigs) {
+    const heading = Math.atan2(x1 - x0, y0 - y1);
+    g.strokeStyle = needles ? "#665337" : "#58663a";
+    g.lineWidth = needles ? 2.1 : 2.8;
+    g.beginPath();
+    g.moveTo(x0, y0);
+    g.lineTo(x1, y1);
+    g.stroke();
+
+    const pairs = needles ? 15 : 5;
+    for (let i = 1; i <= pairs; i++) {
+      for (const side of [-1, 1]) {
+        const t = (i - rand() * 0.55) / (pairs + 0.3);
+        const x = THREE.MathUtils.lerp(x0, x1, t);
+        const y = THREE.MathUtils.lerp(y0, y1, t);
+        const angle = heading + side * (0.52 + rand() * 0.63);
+        const length = (needles ? 22 : 27) + rand() * 18;
+        const width = length * (needles ? 0.16 : 0.55 + rand() * 0.13);
+        const hue = (needles ? 100 : 82) + rand() * 24;
+        drawLeaf(g, x, y, angle, length, width, hue, 28 + rand() * 21, needles);
+      }
+    }
+  }
+
+  const texture = toTexture(canvas);
+  texture.wrapS = texture.wrapT = THREE.ClampToEdgeWrapping;
+  return texture;
+}
+
+export function grassCardTexture() {
+  const size = 256;
+  const [canvas, g] = makeCanvas(size, size);
+  const rand = rng(63);
+  for (let i = 0; i < 15; i++) {
+    const spread = (i - 7) / 7;
+    const rootX = 128 + spread * 84 + (rand() - 0.5) * 11;
+    const tipX = THREE.MathUtils.clamp(rootX + spread * 28 + (rand() - 0.5) * 74, 6, 250);
+    const rootY = size;
+    const tipY = rootY - (110 + 104 * rand() + 28 * (1 - Math.abs(spread)));
+    const controlX = THREE.MathUtils.lerp(rootX, tipX, 0.24);
+    const controlY = THREE.MathUtils.lerp(rootY, tipY, 0.48);
+    const width = 6 + rand() * 8;
+    const shade = Math.round(196 + rand() * 59);
+
+    g.fillStyle = `rgb(${shade}, ${shade}, ${shade})`;
+    g.beginPath();
+    g.moveTo(rootX - width / 2, rootY);
+    g.quadraticCurveTo(controlX - width * 0.62, controlY, tipX, tipY);
+    g.quadraticCurveTo(controlX + width * 0.24, controlY, rootX + width / 2, rootY);
+    g.fill();
+    g.beginPath();
+    g.moveTo(rootX - 0.4, rootY);
+    g.quadraticCurveTo(controlX - width * 0.2, controlY, tipX, tipY + 5);
+    g.lineWidth = 0.95;
+    g.strokeStyle = "rgba(255,255,255,0.26)";
+    g.stroke();
+  }
+
+  const texture = toTexture(canvas);
+  texture.wrapS = texture.wrapT = THREE.ClampToEdgeWrapping;
+  return texture;
+}
+
+export function turfTexture() {
+  const size = 128;
+  const [canvas, g] = makeCanvas(size, size);
+  const rand = rng(64);
+  g.fillStyle = "#ededed";
+  g.fillRect(0, 0, size, size);
+  for (let i = 0; i < 2200; i++) {
+    g.fillStyle = i % 3 ? "rgba(90,90,90,0.09)" : "rgba(255,255,255,0.22)";
+    g.fillRect(rand() * size, rand() * size, 1 + rand() * 3, 1 + rand() * 5);
+  }
+  const texture = toTexture(canvas);
+  texture.anisotropy = 2;
+  return texture;
+}
+
 // UV untuk balok kayu: koordinat dunia (meter) dikali skala, dan sumbu
 // terpanjang balok selalu menjadi sumbu v supaya serat mengikuti panjang balok.
 const AXES = ["x", "y", "z"];
