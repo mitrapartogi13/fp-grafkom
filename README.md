@@ -28,13 +28,36 @@ sudut tertentu, dan `&night` untuk mode malam.
 | Maju/mundur | scroll (zoom; bila dekat = maju/mundur) | - |
 
 Tombol keyboard: `1`-`7` preset kamera, `F` ganti mode, `T` tur otomatis,
-`P` buka/tutup semua pintu, `E` buka/tutup pintu yang dibidik crosshair, `N` siang/malam, `H` sembunyikan HUD,
+`P` buka/tutup semua pintu, `E`/`Q` berinteraksi dengan benda yang dibidik, `J` jurnal penemuan,
+`M` suara nyala/mati, `N` siang/malam, `H` sembunyikan HUD dan kartu info,
 `G` tampilkan FPS, `C` simpan screenshot (PNG). Pada mode jalan, klik layar untuk
 mengunci mouse dan tekan Esc untuk melepasnya.
 
 Untuk masuk ke rumah pada mode orbit, scroll terus ke arah rumah. Saat kamera
 sudah dekat target, scroll berubah menjadi maju/mundur sehingga kamera bisa
 masuk ke pendopo atau dalem.
+
+## Interaksi edukatif
+
+Arahkan mouse (mode orbit) atau crosshair (mode jalan) ke bagian rumah untuk
+membuka kartu info: nama, istilah Jawa, penjelasan, dan "Tahukah kamu?".
+Benda yang bisa dicoba menampilkan tombolnya pada kartu. Pada mode jalan,
+kartu muncul sampai jarak 8 m, tetapi aksi baru bisa dilakukan dari jarak 3,5 m.
+
+| Benda | E | Q |
+|---|---|---|
+| Gamelan | mainkan/hentikan gendhing lancaran | - |
+| Gong, saron, kendang | pukul instrumen itu (saron memainkan nada bilahnya) | mainkan/hentikan gendhing |
+| Kelir wayang / blencong | mulai/akhiri pertunjukan wayang (bayangan real-time) | - |
+| Sumur | menimba air | - |
+| Lampu gantung | nyalakan/matikan | - |
+| Pintu dalem | buka/tutup | - |
+
+Gendhing lancaran memakai pola kolotomik 16 ketukan: kethuk di ketukan ganjil,
+kempul di 6, 10, 14 (ketukan 2 = *wela*), kenong di 4, 8, 12, 16, dan gong di
+ketukan 16. Saat memasuki halaman, pendopo, pringgitan, dalem, atau senthong,
+penanda area muncul di kanan atas. Setiap benda dan ruang yang ditemukan masuk
+ke **jurnal penemuan** (`J`). Progres jurnal tersimpan di `localStorage` browser.
 
 ## Pratinjau komponen
 
@@ -66,6 +89,9 @@ Perubahan pada tiap komponen tersimpan selama tab masih terbuka. Pilih
 | `src/camera.js` | OrbitControls, PointerLockControls + tabrakan, preset, tur otomatis |
 | `src/component-catalog.js` | daftar komponen dan fungsi pembuat untuk pratinjau |
 | `src/component-preview.js` | adegan terpisah, kamera, dan kontrol instance |
+| `src/edu-content.js` | isi edukatif (judul, istilah Jawa, penjelasan, fakta) untuk kartu info dan jurnal |
+| `src/audio.js` | sintesis suara gamelan, cempala, dan air dengan Web Audio API, serta penjadwal gendhing |
+| `src/interactions.js` | raycast picking, kartu info, aksi E/Q, animasi gamelan/wayang/sumur, penanda area, jurnal |
 | `src/main.js` | renderer, cahaya, bayangan, siang/malam, HUD, loop animasi |
 
 ## Konsep grafika yang dipakai
@@ -82,3 +108,8 @@ Perubahan pada tiap komponen tersimpan selama tab masih terbuka. Pilih
 - **Kamera:** perspektif, orbit, first-person, interpolasi posisi (tween), dan jalur spline Catmull-Rom untuk tur.
 - **Tabrakan:** AABB (`Box3`) dari mesh bertanda `solid`, termasuk deteksi tinggi lantai untuk naik anak tangga.
 - **Fog** untuk kesan jarak.
+- **Picking (raycasting):** sinar dari crosshair atau posisi mouse mencari mesh terdekat, lalu naik ke induknya sampai menemukan penanda `userData.info`. Benda yang disorot diberi `Box3Helper`.
+- **Bayangan lampu titik:** blencong adalah `PointLight` yang membuat shadow map kubus (6 arah). Bayangan wayang pada kelir dihitung real-time, dan bayangan membesar saat wayang mendekati lampu. Bayangan ini hanya aktif selama pertunjukan.
+- **Shape dan ExtrudeGeometry:** siluet wayang dan gunungan digambar sebagai `THREE.Shape` 2D dengan lubang (tatahan), lalu diekstrusi tipis.
+- **Animasi fisika sederhana:** gong berayun sebagai bandul teredam. Timba sumur dan wayang memakai interpolasi dengan *easing*.
+- **Sintesis suara:** bilah dan gong disintesis secara aditif dari parsial sinus tak harmonis dengan peluruhan eksponensial. *Ombak* gong berasal dari dua frekuensi berdekatan (beating), dan reverb memakai respons impuls prosedural. Not gendhing dijadwalkan pada jam audio (*lookahead scheduling*) agar ritmenya presisi. Laras slendro didekati dengan langkah ~240 sen.

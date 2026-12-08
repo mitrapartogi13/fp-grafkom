@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { MAT, box, cyl, place } from "./lib.js";
+import { MAT, box, cyl, place, tag } from "./lib.js";
 import { createGrassField } from "./grass.js";
 import { createFlowers } from "./flowers.js";
 import {
@@ -27,7 +27,7 @@ export function createFenceSegment(length = FENCE_X - GATE_HALF_WIDTH) {
 }
 
 export function createGate() {
-  const group = new THREE.Group();
+  const group = tag(new THREE.Group(), "gapura");
   const tiers = [
     [1.4, 1.4, 1.1], [1.25, 0.4, 1.0], [1.05, 0.6, 0.85],
     [0.85, 0.4, 0.7], [0.6, 0.5, 0.5], [0.3, 0.4, 0.3],
@@ -42,8 +42,10 @@ export function createGate() {
   return group;
 }
 
+export const WELL_ROPE_TOP = 1.85;
+
 export function createWell() {
-  const group = new THREE.Group();
+  const group = tag(new THREE.Group(), "sumur");
   cyl(group, 0.95, 1.0, 0.85, MAT.stone, 0, 0.425, 0, 16, { solid: true });
   cyl(group, 0.78, 0.78, 0.02, MAT.black, 0, 0.86, 0, 16, { cast: false });
   for (const s of [-1, 1]) box(group, 0.12, 2.2, 0.12, MAT.woodDark, s * 0.85, 1.1, 0);
@@ -52,8 +54,10 @@ export function createWell() {
     const roof = box(group, 2.2, 0.05, 0.95, MAT.roofDark, 0, 2.33, s * 0.35);
     roof.rotation.x = s * 0.55;
   }
-  cyl(group, 0.01, 0.01, 0.5, MAT.black, 0, 1.6, 0, 4, { cast: false });
-  cyl(group, 0.14, 0.11, 0.22, MAT.woodLight, 0, 1.25, 0, 10);
+  // Tali dan timba disimpan agar bisa dianimasikan (menimba air, tombol E).
+  group.userData.rope = cyl(group, 0.01, 0.01, 0.5, MAT.black, 0, 1.6, 0, 4, { cast: false });
+  group.userData.bucket = cyl(group, 0.14, 0.11, 0.22, MAT.woodLight, 0, 1.25, 0, 10);
+  group.userData.bucketRest = 1.25;
   return group;
 }
 
@@ -90,7 +94,8 @@ export function buildEnvironment(rand) {
   placeFence(FENCE_X, FENCE_BACK, FENCE_X, FENCE_FRONT);
   placeFence(-FENCE_X, FENCE_FRONT, -GATE_HALF_WIDTH, FENCE_FRONT);
   placeFence(GATE_HALF_WIDTH, FENCE_FRONT, FENCE_X, FENCE_FRONT);
-  place(g, createGate(), 0, 0, FENCE_FRONT);
+  const interactables = [];
+  interactables.push(place(g, createGate(), 0, 0, FENCE_FRONT));
 
   const trees = {
     round: createRoundTree,
@@ -107,6 +112,7 @@ export function buildEnvironment(rand) {
     const tree = trees[type](1201 + index);
     tree.scale.setScalar(scale);
     place(g, tree, x, 0, z, yaw);
+    if (type === "coco") interactables.push(tag(tree, "kelapa"));
   });
 
   let shrubSeed = 2201;
@@ -148,8 +154,9 @@ export function buildEnvironment(rand) {
   }
   g.add(createFlowers(flowers, rand));
 
-  place(g, createPond(rand, POND.r), POND.x, 0, POND.z);
-  place(g, createWell(), WELL.x, 0, WELL.z);
+  interactables.push(tag(place(g, createPond(rand, POND.r), POND.x, 0, POND.z), "kolam"));
+  const well = place(g, createWell(), WELL.x, 0, WELL.z);
+  interactables.push(well);
 
   const rocks = [];
   const addRock = (x, z, s, flatness = 0.6) => rocks.push({ x, z, s, flatness });
@@ -181,5 +188,7 @@ export function buildEnvironment(rand) {
     return [x, z];
   }));
 
-  return { group: g };
+  // interactables: hanya benda edukatif (bukan rumput/batu/bunga instanced)
+  // agar raycast tetap ringan.
+  return { group: g, interactables, well };
 }
