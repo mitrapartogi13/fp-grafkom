@@ -8,6 +8,8 @@ import { setGrassTime } from "./grass.js";
 import { CameraRig, PRESETS } from "./camera.js";
 import { COMPONENT_GROUPS, COMPONENTS } from "./component-catalog.js";
 import { ComponentPreview } from "./component-preview.js";
+import { GamelanAudio } from "./audio.js";
+import { createInteractions } from "./interactions.js";
 
 const $ = (id) => document.getElementById(id);
 const houseViewport = $("house-viewport");
@@ -70,26 +72,6 @@ function syncDoorColliders() {
 }
 syncDoorColliders();
 
-// Raycast dari tengah layar (crosshair) untuk mencari pintu yang dibidik.
-// Seluruh rumah ikut diuji agar pintu di balik dinding tidak ikut terpilih.
-const REACH = 3; // jarak maksimum interaksi (m)
-const raycaster = new THREE.Raycaster();
-raycaster.far = REACH;
-const SCREEN_CENTER = new THREE.Vector2(0, 0);
-// Kotak ambang pintu (posisi tertutup) juga bisa dibidik, sehingga pintu yang
-// sedang terbuka tetap bisa ditutup dengan membidik lubang pintunya.
-const hitPoint = new THREE.Vector3();
-function aimedDoor() {
-  raycaster.setFromCamera(SCREEN_CENTER, camera);
-  const hit = raycaster.intersectObject(house.group, true).find((h) => h.object.isMesh);
-  if (hit?.object.userData.door) return hit.object.userData.door;
-  const limit = Math.min(REACH, hit ? hit.distance + 0.2 : REACH);
-  for (const [d, box] of doorBoxes) {
-    if (raycaster.ray.intersectBox(box, hitPoint) && hitPoint.distanceTo(raycaster.ray.origin) <= limit) return d;
-  }
-  return null;
-}
-
 const TIME = {
   day: { sky: 0xa9d4f0, hemiSky: 0xdfefff, hemi: 1.6, sun: 2.6, sunColor: 0xfff1d6, lamp: 1.5 },
   night: { sky: 0x0d1530, hemiSky: 0x5a6a9a, hemi: 0.35, sun: 0.3, sunColor: 0x9fb4ff, lamp: 14 },
@@ -103,18 +85,27 @@ function applyTime() {
   hemi.intensity = t.hemi;
   sun.intensity = t.sun;
   sun.color.setHex(t.sunColor);
-  for (const l of house.lights) l.intensity = t.lamp;
+  // Lampu yang dimatikan pengguna (tombol E) tetap padam saat siang/malam berganti.
+  for (const lamp of house.lamps) lamp.userData.light.intensity = lamp.userData.off ? 0 : t.lamp;
   $("night").textContent = night ? "Siang" : "Malam";
 }
 applyTime();
 
 const HELP = {
-  orbit: "Drag kiri: putar · Drag kanan: geser · Scroll: zoom · WASD: geser.<br>Saat sudah dekat/di dalam: drag = menoleh, scroll = maju/mundur.",
-  walk: "Klik layar lalu WASD: jalan · Shift: lari · Spasi: lompat · Ctrl: jongkok · Mouse: menoleh · Esc: lepas mouse.<br>Arahkan crosshair ke pintu lalu tekan E untuk membuka/menutup.",
+  orbit: "Drag kiri: putar · Drag kanan: geser · Scroll: zoom · WASD: geser.<br>Saat sudah dekat/di dalam: drag = menoleh, scroll = maju/mundur.<br>Arahkan mouse ke benda untuk info · E/Q: interaksi · J: jurnal · M: suara.",
+  walk: "Klik layar lalu WASD: jalan · Shift: lari · Spasi: lompat · Ctrl: jongkok · Mouse: menoleh · Esc: lepas mouse.<br>Arahkan crosshair ke benda untuk info · E/Q: interaksi · J: jurnal · M: suara.",
   tour: "Tur otomatis berjalan. Klik tombol tur atau pilih preset untuk berhenti.",
 };
 
 const rig = new CameraRig(camera, houseViewport, colliders, updateHud);
+
+const audio = new GamelanAudio();
+const interactions = createInteractions({
+  scene, camera, rig, house, env, audio, doorBoxes,
+  dom: renderer.domElement,
+  onDoorsChanged: () => doorsChanged(),
+  onLampsChanged: () => applyTime(),
+});
 
 const components = new Map(COMPONENTS.map((component) => [component.id, component]));
 const viewSelect = $("view-select");
@@ -140,6 +131,8 @@ function switchView() {
   activeComponent = components.get(viewSelect.value) ?? null;
   rig.keys = {};
   if (rig.locked) rig.walk.unlock();
+  audio.stopAll();
+  interactions.closeJournal();
   const showingComponent = activeComponent !== null;
   $("house-view").hidden = showingComponent;
   previewSection.hidden = !showingComponent;
@@ -170,7 +163,7 @@ function updateHud() {
   $("tour").classList.toggle("active", !!rig.tour);
   $("help").innerHTML = rig.tour ? HELP.tour : HELP[rig.mode];
   $("crosshair").style.display = walking ? "block" : "none";
-  if (!walking || !rig.locked) setAim(null);
+  interactions.refresh();
   $("lock-hint").style.display = walking && !rig.locked ? "block" : "none";
 }
 
@@ -179,34 +172,27 @@ const toggleTour = () => (rig.tour ? rig.stopTour() : rig.startTour());
 function doorsChanged() {
   syncDoorColliders();
   $("door").textContent = house.doors.some((d) => d.userData.open) ? "Tutup pintu" : "Buka pintu";
-  aim = undefined; // paksa teks petunjuk diperbarui
+  interactions.refresh(); // label aksi pintu pada kartu info ikut berubah
 }
 const toggleDoor = () => {
   house.toggleDoors();
   doorsChanged();
 };
-function interact() {
-  const d = aimedDoor();
-  if (!d) return;
-  house.toggleDoor(d);
-  doorsChanged();
-}
-
-// Crosshair menyala dan petunjuk "E" muncul saat membidik pintu.
-let aim;
-function setAim(door) {
-  if (door === aim) return;
-  aim = door;
-  $("crosshair").classList.toggle("target", !!door);
-  $("interact-hint").textContent = door ? `E: ${door.userData.open ? "tutup" : "buka"} pintu` : "";
-  $("interact-hint").style.display = door ? "block" : "none";
-}
 const toggleNight = () => {
   night = !night;
   applyTime();
 };
 
-const toggleHud = () => $("hud").classList.toggle("hidden");
+// H menyembunyikan HUD sekaligus kartu info dan toast area (untuk screenshot).
+const toggleHud = () => {
+  $("hud").classList.toggle("hidden");
+  $("house-view").classList.toggle("clean");
+};
+const toggleMute = () => {
+  audio.setMuted(!audio.muted);
+  $("sound").textContent = audio.muted ? "Suara: mati" : "Suara: nyala";
+  $("sound").classList.toggle("active", audio.muted);
+};
 
 const stats = new Stats();
 stats.dom.id = "stats";
@@ -251,12 +237,19 @@ $("mode").onclick = toggleMode;
 $("tour").onclick = toggleTour;
 $("door").onclick = toggleDoor;
 $("night").onclick = toggleNight;
+$("sound").onclick = toggleMute;
+$("journal-btn").onclick = () => interactions.toggleJournal();
 for (const b of document.querySelectorAll("#hud button")) b.addEventListener("click", () => b.blur());
 
 addEventListener("keydown", (e) => {
   if (activeComponent || e.target.closest?.("input, select, textarea, [contenteditable]")) return;
   if (e.repeat) return;
-  if (e.code === "KeyE") return interact(); // tetap bisa sambil jongkok (Ctrl)
+  if (interactions.journalOpen) {
+    if (e.code === "KeyJ" || e.code === "Escape") interactions.closeJournal();
+    return;
+  }
+  // E/Q tetap bisa sambil jongkok (Ctrl).
+  if (e.code === "KeyE" || e.code === "KeyQ") return interactions.press(e.code);
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   const n = Number(e.key);
   if (n >= 1 && n <= PRESETS.length) rig.goTo(PRESETS[n - 1].key);
@@ -267,6 +260,8 @@ addEventListener("keydown", (e) => {
   else if (e.code === "KeyH") toggleHud();
   else if (e.code === "KeyG") toggleStats();
   else if (e.code === "KeyC") screenshotRequested = true;
+  else if (e.code === "KeyJ") interactions.toggleJournal();
+  else if (e.code === "KeyM") toggleMute();
 });
 
 let last = performance.now();
@@ -281,7 +276,7 @@ renderer.setAnimationLoop((now) => {
   }
   rig.update(dt);
   house.update(dt);
-  if (rig.mode === "walk" && rig.locked) setAim(aimedDoor());
+  interactions.update(dt);
   renderer.render(scene, camera);
   if (screenshotRequested) {
     screenshotRequested = false;
@@ -297,4 +292,4 @@ if (params.has("night")) toggleNight();
 
 updateHud();
 switchView();
-window.__joglo = { scene, camera, rig, renderer };
+window.__joglo = { scene, camera, rig, renderer, house, env, audio, interactions };

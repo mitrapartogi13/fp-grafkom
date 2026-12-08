@@ -33,6 +33,9 @@ export const MAT = {
   black: lambert(0x2a2622),
   skin: lambert(0xc99a66),
   bulb: new THREE.MeshBasicMaterial({ color: 0xffe7a3 }),
+  bulbOff: lambert(0x5a5246),
+  flame: new THREE.MeshBasicMaterial({ color: 0xffa640 }),
+  puppet: lambert(0x3a2414, { side: THREE.DoubleSide }),
   grass: lambert(0x658749, { map: turfTexture() }),
   yard: lambert(0xcdb88d),
   banana: lambert(0x9bb35a),
@@ -57,6 +60,13 @@ function finish(mesh, parent, x, y, z, opt) {
   if (opt.solid) mesh.userData.solid = true;
   parent.add(mesh);
   return mesh;
+}
+
+// Penanda benda edukatif: id merujuk ke ENTRIES di edu-content.js. Raycast
+// mencari penanda terdekat dari mesh yang terkena ke atas (induknya).
+export function tag(object, id) {
+  object.userData.info = id;
+  return object;
 }
 
 export function place(parent, object, x = 0, y = 0, z = 0, rotY = 0) {
