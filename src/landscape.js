@@ -3,6 +3,7 @@ import { MAT, cyl, place, rng } from "./lib.js";
 import { createRealisticWater } from "./water.js";
 import { createWaterLily } from "./flowers.js";
 import { STONE_VARIANTS, stoneMaterial } from "./stone.js";
+import { createSandYard } from "./sand.js";
 
 export { createCoconutTree, createPineTree, createRoundTree, createShrub } from "./trees.js";
 export { createGrass } from "./grass.js";
@@ -33,7 +34,7 @@ export function createGround(width = 10, depth = 10) {
 }
 
 export function createYard() {
-  return horizontalSurface(new THREE.PlaneGeometry(27, 37), MAT.yard);
+  return createSandYard(27, 37);
 }
 
 export function createSteppingStone() {
