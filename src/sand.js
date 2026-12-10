@@ -1,16 +1,10 @@
 import * as THREE from "three";
 
-// Pasir halaman. Ide dari generator gurun berbasis Perlin noise: variasi warna
-// pasir dari noise (gelap/terang/bayangan/sorotan), normal map prosedural
-// berisi riak angin + butiran + variasi sedang, dan sorotan/bayangan riak.
-// Bukit pasir (dune) tidak dipakai karena halaman harus datar (rumah,
-// tabrakan). Semua tekstur dibuat tileable agar bisa diulang tanpa sambungan.
-
-const TILE = 4; // 1 ulangan tekstur = 4 m
+const TILE = 4;
 const TEX_SIZE = 512;
 const WIND = Math.PI * 0.25;
 
-// Perlin 2D dengan periode (kisi dibungkus) -> tileable.
+// Perlin 2D periodik (tileable).
 class PerlinNoise {
   constructor(seed) {
     const p = Array.from({ length: 256 }, (_, i) => i);
@@ -34,7 +28,6 @@ class PerlinNoise {
     return ((h & 1) ? -u : u) + ((h & 2) ? -2 * v : 2 * v) * 0.5;
   }
 
-  // Hasil kira-kira -1..1; period = jumlah sel sebelum berulang.
   noise(x, y, period = 256) {
     const xi = Math.floor(x), yi = Math.floor(y);
     const xf = x - xi, yf = y - yi;
@@ -66,10 +59,8 @@ const grainNoise = new PerlinNoise(500);
 const detailNoise = new PerlinNoise(200);
 const colorNoise = new PerlinNoise(300);
 
-// Tinggi mikro per texel (u, v dalam 0..1, tileable).
+// Tinggi mikro: riak angin + butiran + variasi sedang.
 function microHeight(u, v) {
-  // Riak angin: gelombang miring (koefisien bulat agar tileable) yang
-  // dibengkokkan noise, bentuknya asimetris (lereng landai, punggung tajam).
   const warp = rippleNoise.fbm(u * 3, v * 3, 3, 3) * 2.2;
   const phase = (u * 14 + v * 6) + warp;
   const saw = phase - Math.floor(phase);
@@ -108,8 +99,6 @@ function sandTextures() {
       normal[i + 2] = (1 / len * 0.5 + 0.5) * 255;
       normal[i + 3] = 255;
 
-      // Albedo: puncak riak sedikit terang, lembah sedikit gelap, butiran
-      // gelap/terang acak, dan sesekali kerikil kecil.
       let c = 0.92 + R[y * N + x] * 0.12 + grainNoise.noise(x / N * 256, y / N * 256, 256) * 0.06;
       const r = rand();
       if (r < 0.04) c *= 0.72;
@@ -137,18 +126,19 @@ function sandTextures() {
 }
 
 const SAND_COLORS = [
-  new THREE.Color(0xcdb88d), // dasar (warna halaman semula)
-  new THREE.Color(0xbba57a), // sedikit gelap
-  new THREE.Color(0xdac7a0), // sedikit terang
-  new THREE.Color(0xa38e68), // area bayangan / tanah
-  new THREE.Color(0xe4d4b0), // sorotan
+  new THREE.Color(0xcdb88d),
+  new THREE.Color(0xbba57a),
+  new THREE.Color(0xdac7a0),
+  new THREE.Color(0xa38e68),
+  new THREE.Color(0xe4d4b0),
 ];
 
 let textures = null;
 
+// Halaman pasir datar dengan warna noise dan tepi bergerigi (discard).
 export function createSandYard(width = 27, depth = 37) {
   textures ??= sandTextures();
-  const M = 1; // margin agar tepi bergerigi berada di sekitar batas semula
+  const M = 1;
   const W = width + 2 * M, D = depth + 2 * M;
   const geometry = new THREE.PlaneGeometry(W, D, Math.round(W * 4), Math.round(D * 4));
   geometry.rotateX(-Math.PI / 2);
@@ -161,16 +151,13 @@ export function createSandYard(width = 27, depth = 37) {
     const x = pos.getX(i);
     const z = pos.getZ(i);
     c.copy(SAND_COLORS[0]);
-    // Bercak besar terang/gelap.
     const n = colorNoise.fbm(x * 0.12, z * 0.12, 256, 4);
     if (n > 0) c.lerp(SAND_COLORS[2], Math.min(1, n * 1.6));
     else c.lerp(SAND_COLORS[1], Math.min(1, -n * 1.6));
-    // Alur angin skala sedang (searah angin, memanjang).
     const ax = x * cosW + z * sinW, az = -x * sinW + z * cosW;
     const streak = rippleNoise.noise(ax * 0.25, az * 1.2);
     if (streak > 0.25) c.lerp(SAND_COLORS[4], (streak - 0.25) * 0.5);
     else if (streak < -0.25) c.lerp(SAND_COLORS[3], (-streak - 0.25) * 0.4);
-    // Tepi halaman lebih gelap (bercampur tanah) dan tidak lurus.
     const d = Math.min(width / 2 - Math.abs(x), depth / 2 - Math.abs(z));
     const ragged = 0.55 + detailNoise.fbm(x * 0.6, z * 0.6, 256, 3) * 1.1;
     c.lerp(SAND_COLORS[3], Math.max(0, 1 - d / 1.2) * 0.5);
@@ -179,7 +166,6 @@ export function createSandYard(width = 27, depth = 37) {
   }
   geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
   geometry.setAttribute("sandEdge", new THREE.BufferAttribute(edge, 1));
-  // UV dalam meter / TILE agar butiran berukuran sama di mana pun.
   const uv = geometry.getAttribute("uv");
   for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * W / TILE, uv.getY(i) * D / TILE);
 
@@ -189,8 +175,6 @@ export function createSandYard(width = 27, depth = 37) {
     normalMap: textures.normalMap,
     normalScale: new THREE.Vector2(0.9, 0.9),
   });
-  // Tepi bergerigi: buang fragmen di luar batas noise (tanpa transparansi,
-  // jadi tidak ada masalah urutan render dengan rumput).
   material.onBeforeCompile = (shader) => {
     shader.vertexShader = shader.vertexShader
       .replace("#include <common>", "#include <common>\nattribute float sandEdge;\nvarying float vSandEdge;")

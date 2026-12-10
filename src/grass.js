@@ -64,7 +64,6 @@ material.onBeforeCompile = (shader) => {
       vec3 grassTip = mix(uGreenTip, uWarmTip, smoothstep(0.15, 0.85, vGrassPatch));
       diffuseColor.rgb *= mix(uRootColor, grassTip, smoothstep(0.03, 0.84, vGrassHeight));
     `)
-    // Kedua sisi kartu memakai normal yang sama agar cahaya stabil saat kamera mengorbit.
     .replace("#include <normal_fragment_begin>", "#include <normal_fragment_begin>\nnormal *= faceDirection;");
 };
 
@@ -126,7 +125,6 @@ function sampleTufts(count, rand, sampleCenter) {
 function finishGrassMesh(mesh) {
   mesh.receiveShadow = true;
   mesh.computeBoundingBox();
-  // Tambahkan ruang untuk simpangan angin di shader saat culling dan membingkai pratinjau.
   mesh.boundingBox.expandByScalar(0.13);
   mesh.boundingSphere = mesh.boundingBox.getBoundingSphere(new THREE.Sphere());
   return mesh;

@@ -270,8 +270,7 @@ export function createFlowers(positions = [[0, 0]], rand = rng(2026)) {
   return group;
 }
 
-// ---------------- teratai / water lily (Nymphaea) ----------------
-// Daun bulat dengan celah khas, tepi sedikit terangkat, dan urat radial.
+// Teratai (Nymphaea): daun bercelah dan bunga berlapis.
 function buildLilyPad(radius = 0.34) {
   const notch = 0.16;
   const rings = 6;
@@ -313,8 +312,6 @@ function buildLilyPad(radius = 0.34) {
   return geometry;
 }
 
-// Bunga: kelopak runcing berlapis (pangkal pucat, ujung merah muda),
-// kelopak makin tegak ke dalam, kepala putik kuning dengan benang sari.
 function buildLilyFlower() {
   const bloom = [];
   const rand = rng(306);

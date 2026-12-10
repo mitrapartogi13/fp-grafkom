@@ -1,15 +1,7 @@
 import * as THREE from "three";
 import { Reflector } from "three/addons/objects/Reflector.js";
 
-// Air kolam realistis. Teknik distorsi mengikuti artikel Codrops "Creating a
-// Water-like Distortion Effect with Three.js" (2019): jejak riak digambar ke
-// canvas 2D (WaterTexture), arah gerak disimpan di kanal R/G dan intensitas di
-// kanal B, lalu shader menggeser UV sesuai tekstur itu. Di sini yang digeser
-// adalah UV pantulan (Reflector), ditambah gelombang kecil prosedural,
-// Fresnel, dan kilau matahari.
-
-// Gelombang kecil (angin) dibuat tenang: amplitudo milimeter dan lambat.
-// Dipakai bersama oleh shader (normal) dan JS (teratai yang mengapung).
+// Gelombang kecil, dipakai bersama shader dan teratai yang mengapung.
 const WAVES = [
   { dir: [1.0, 0.3], k: 2.1, amp: 0.004, speed: 0.6 },
   { dir: [-0.6, 1.0], k: 3.7, amp: 0.0025, speed: 0.9 },
@@ -25,7 +17,6 @@ const WAVE_GLSL = WAVES.map(({ dir: [dx, dz], k, amp, speed }) => {
   return `g += ${d} * ${glsl(k * amp)} * cos(dot(${d}, p) * ${glsl(k)} + t * ${glsl(speed)});`;
 }).join("\n      ");
 
-// Tinggi dan gradien permukaan di titik dunia (x, z), sama dengan shader.
 function waveAt(x, z, t, out) {
   out.h = 0; out.gx = 0; out.gz = 0;
   for (const { dir: [dx, dz], k, amp, speed } of WAVES) {
@@ -41,14 +32,15 @@ function waveAt(x, z, t, out) {
 const easeOutSine = (t) => Math.sin(t * (Math.PI / 2));
 const easeOutQuad = (t) => t * (2 - t);
 
+// Jejak riak (artikel Codrops): arah di kanal R/G, intensitas di B.
 class WaterTexture {
   constructor(size = 128) {
     this.size = size;
     this.radius = size * 0.08;
-    this.maxAge = 64; // dalam satuan frame 60 fps, seperti artikel
+    this.maxAge = 64;
     this.points = [];
     this.last = null;
-    this.forceScale = 0.5; // riak pointer dibuat lebih halus dari artikel
+    this.forceScale = 0.5;
     const canvas = document.createElement("canvas");
     canvas.width = canvas.height = size;
     this.ctx = canvas.getContext("2d");
@@ -61,7 +53,6 @@ class WaterTexture {
     this.ctx.fillRect(0, 0, this.size, this.size);
   }
 
-  // x, y ternormalisasi 0..1 dalam ruang canvas (y ke bawah).
   addPoint(x, y, force = null, vx = 0, vy = 0) {
     if (force === null) {
       force = 0;
@@ -104,7 +95,6 @@ class WaterTexture {
     const r = ((p.vx + 1) / 2) * 255;
     const g = ((p.vy + 1) / 2) * 255;
     const b = intensity * 255;
-    // Lingkaran digambar di luar canvas; yang terlihat hanya bayangan blur-nya.
     const offset = this.size * 5;
     ctx.shadowOffsetX = offset;
     ctx.shadowOffsetY = offset;
@@ -169,7 +159,6 @@ const WaterShader = {
     #include <fog_pars_fragment>
     #include <logdepthbuf_pars_fragment>
 
-    // Gradien (d/dx, d/dz) dari jumlah gelombang sinus kecil (angin di permukaan).
     vec2 waveGrad(vec2 p, float t) {
       vec2 g = vec2(0.0);
       ${WAVE_GLSL}
@@ -179,11 +168,9 @@ const WaterShader = {
     void main() {
       #include <logdepthbuf_fragment>
 
-      // Dekode WaterTexture seperti artikel: arah dari R/G, intensitas dari B.
       vec4 rip = texture2D(tRipple, vUv);
       vec2 ripDir = -(rip.rg * 2.0 - 1.0);
       float ripI = rip.b;
-      // canvas: y ke bawah = -v; v lokal lingkaran = -z dunia
       vec2 ripWorld = vec2(ripDir.x, ripDir.y) * ripI;
 
       vec2 g = waveGrad(vWorldPos.xz, uTime);
@@ -193,13 +180,11 @@ const WaterShader = {
       float ndv = max(dot(n, viewDir), 0.0);
       float fresnel = mix(0.25, 1.0, pow(1.0 - ndv, 3.0));
 
-      // Distorsi UV pantulan (inti teknik artikel, maxAmplitude 0.2).
       vec4 rc = vRefl;
       vec2 distort = n.xz * 0.35 + vec2(ripDir.x, -ripDir.y) * ripI * 0.1;
       rc.xy += distort * rc.w * 0.15;
       vec3 refl = texture2DProj(tDiffuse, rc).rgb;
 
-      // Badan air: lebih gelap di tengah (dalam), lebih hijau di tepi (dangkal).
       float edge = smoothstep(0.55, 1.0, length(vUv - 0.5) * 2.0);
       vec3 body = mix(uDeep, uShallow, edge) * color * uLight;
 
@@ -217,7 +202,6 @@ const WaterShader = {
     }`,
 };
 
-// Posisi pointer per elemen canvas renderer (dipasang sekali per elemen).
 const pointers = new WeakMap();
 function pointerOf(dom) {
   let state = pointers.get(dom);
@@ -233,7 +217,6 @@ function pointerOf(dom) {
   return state;
 }
 
-// Matahari = DirectionalLight paling terang di scene (di-cache per scene).
 const suns = new WeakMap();
 function sunOf(scene) {
   if (!suns.has(scene)) {
@@ -258,8 +241,7 @@ const CENTER = new THREE.Vector2(0, 0);
 const _wave = { h: 0, gx: 0, gz: 0 };
 const _p = new THREE.Vector3();
 
-// floaters: objek (mis. teratai) satu induk dengan air yang ikut naik-turun
-// dan miring mengikuti gelombang yang sama dengan shader.
+// Air kolam: Reflector + distorsi riak, Fresnel, kilau matahari. floaters ikut gelombang.
 export function createRealisticWater(radius, floaters = []) {
   const geometry = new THREE.CircleGeometry(radius, 64);
   const mesh = new Reflector(geometry, {
@@ -288,7 +270,6 @@ export function createRealisticWater(radius, floaters = []) {
     if (dt > 0) {
       elapsed += dt;
 
-      // Riak dari pointer (atau crosshair saat mode jalan) yang mengenai air.
       const dom = renderer.domElement;
       const pointer = pointerOf(dom);
       const locked = document.pointerLockElement === dom;
@@ -307,7 +288,6 @@ export function createRealisticWater(radius, floaters = []) {
       }
       if (!onWater) ripples.last = null;
 
-      // Tetesan kecil acak supaya permukaan tetap hidup tanpa interaksi.
       if (elapsed > nextDrop) {
         nextDrop = elapsed + 2 + Math.random() * 3;
         const a = Math.random() * Math.PI * 2;
@@ -327,7 +307,6 @@ export function createRealisticWater(radius, floaters = []) {
       ripples.update(dt * 60);
       u.uTime.value = elapsed;
 
-      // Terang badan air mengikuti langit (siang/malam).
       if (scene.background?.isColor) {
         const bg = _bg.copy(scene.background);
         u.uLight.value = THREE.MathUtils.clamp((0.2126 * bg.r + 0.7152 * bg.g + 0.0722 * bg.b) * 1.8, 0.06, 1);

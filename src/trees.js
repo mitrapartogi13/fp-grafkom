@@ -17,8 +17,8 @@ const coconutMaterial = new THREE.MeshLambertMaterial({ color: 0x71603b });
 const coconutGeometry = new THREE.SphereGeometry(0.15, 10, 7);
 const cardGeometry = new THREE.PlaneGeometry(1, 1);
 
+// Kartu daun diputar menghadap kamera di shader.
 function orientFoliageCards(shader) {
-  // Geser setiap sudut kartu menuju bidang pandang, dengan pusat instance tetap.
   shader.vertexShader = shader.vertexShader.replace("#include <begin_vertex>", `
     #include <begin_vertex>
     mat3 cardToView = mat3(modelViewMatrix * instanceMatrix);
@@ -103,7 +103,6 @@ function addLitMesh(parent, geometry, material) {
 }
 
 function addTrunkCollider(tree, { top, base, height, x = 0, y = height / 2, tilt = 0, sides = 7 }) {
-  // Mode jalan memakai AABB batang agar cabang dan kanopi tetap bisa dilewati.
   const collider = cyl(tree, top, base, height, MAT.trunk, x, y, 0, sides, { solid: true, cast: false });
   collider.rotation.z = tilt;
   collider.visible = false;
@@ -147,7 +146,6 @@ function addFoliage(parent, cards, { surface, depth }, tint = white) {
     mesh.setMatrixAt(i, transform.matrix);
     mesh.setColorAt(i, color.copy(tint).multiplyScalar(shade));
 
-    // Cadangkan ruang di sekeliling pusat kartu untuk rotasi yang terjadi di shader.
     const radius = Math.hypot(width, height) / 2;
     bounds.expandByPoint(edge.copy(position).addScalar(-radius));
     bounds.expandByPoint(edge.copy(position).addScalar(radius));
