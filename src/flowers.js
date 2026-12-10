@@ -269,3 +269,98 @@ export function createFlowers(positions = [[0, 0]], rand = rng(2026)) {
   }
   return group;
 }
+
+// ---------------- teratai / water lily (Nymphaea) ----------------
+// Daun bulat dengan celah khas, tepi sedikit terangkat, dan urat radial.
+function buildLilyPad(radius = 0.34) {
+  const notch = 0.16;
+  const rings = 6;
+  const segments = 40;
+  const base = new THREE.Color(0x4d8a36);
+  const edge = new THREE.Color(0x2f5e26);
+  const rim = new THREE.Color(0x7a4f2c);
+  const tint = new THREE.Color();
+  const vertices = [0, 0.004, 0];
+  const palette = [...base.toArray()];
+  const indices = [];
+  for (let ring = 1; ring <= rings; ring++) {
+    const f = ring / rings;
+    for (let j = 0; j <= segments; j++) {
+      const a = notch / 2 + (TAU - notch) * j / segments;
+      const r = radius * f * (1 - 0.03 * Math.sin(a * 7) * f);
+      const y = 0.004 + 0.014 * f ** 5 + 0.003 * Math.sin(a * 5) * f ** 3;
+      vertices.push(Math.sin(a) * r, y, Math.cos(a) * r);
+      const vein = Math.max(0, Math.cos(a * 22)) ** 10 * 0.18 * (1 - f * 0.6);
+      tint.lerpColors(base, edge, f * 0.8).multiplyScalar(1 + vein);
+      if (ring === rings) tint.lerp(rim, 0.45);
+      palette.push(tint.r, tint.g, tint.b);
+    }
+  }
+  const row = segments + 1;
+  for (let j = 0; j < segments; j++) indices.push(0, 1 + j, 2 + j);
+  for (let ring = 1; ring < rings; ring++) {
+    const a = 1 + (ring - 1) * row;
+    const b = a + row;
+    for (let j = 0; j < segments; j++) {
+      indices.push(a + j, b + j, a + j + 1, a + j + 1, b + j, b + j + 1);
+    }
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.Float32BufferAttribute(vertices, 3));
+  geometry.setAttribute("color", new THREE.Float32BufferAttribute(palette, 3));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
+// Bunga: kelopak runcing berlapis (pangkal pucat, ujung merah muda),
+// kelopak makin tegak ke dalam, kepala putik kuning dengan benang sari.
+function buildLilyFlower() {
+  const bloom = [];
+  const rand = rng(306);
+  for (let i = 0; i < 4; i++) {
+    const angle = TAU * i / 4 + 0.3;
+    addBlade(bloom, radial(angle, 0.012, 0), angle, {
+      length: 0.1, width: 0.04, lift: 0.012, cup: 0.006,
+    }, [0x4f6e34, 0x8a5a4a]);
+  }
+  const rings = [
+    { count: 9, radius: 0.016, length: 0.115, width: 0.042, lift: 0.03, cup: 0.012, curl: -0.004, colors: [0xf4e4ea, 0xe8799d] },
+    { count: 9, radius: 0.013, length: 0.1, width: 0.038, lift: 0.055, cup: 0.014, curl: 0.002, colors: [0xf8eef0, 0xec86a8] },
+    { count: 7, radius: 0.009, length: 0.078, width: 0.032, lift: 0.07, cup: 0.012, curl: 0.006, colors: [0xfbf3f2, 0xf09ab5] },
+  ];
+  rings.forEach(({ count, radius, colors, ...shape }, ring) => {
+    for (let i = 0; i < count; i++) {
+      const angle = TAU * i / count + ring * 0.35 + (rand() - 0.5) * 0.12;
+      addBlade(bloom, radial(angle, radius, 0.004 + ring * 0.004), angle, {
+        ...shape, length: shape.length * (0.92 + rand() * 0.16),
+        lift: shape.lift * (0.9 + rand() * 0.2),
+      }, colors);
+    }
+  });
+  addOval(bloom, V(0, 0.016, 0), V(0.017, 0.009, 0.017), 0xd9b93a, 12, 5);
+  for (let i = 0; i < 22; i++) {
+    const angle = i * GOLDEN_ANGLE;
+    const r = 0.016 + 0.006 * ((i % 3) / 2);
+    addOval(bloom, radial(angle, r, 0.026 + 0.004 * (i % 2)), V(0.0035, 0.009, 0.0035), i % 2 ? 0xf2c23c : 0xe7a92a, 4, 3);
+  }
+  return mergeGeometries(bloom);
+}
+
+const LILY_PAD = buildLilyPad();
+const LILY_FLOWER = buildLilyFlower();
+
+export function createWaterLily(bloom = true) {
+  const group = new THREE.Group();
+  const pad = new THREE.Mesh(LILY_PAD, material);
+  pad.receiveShadow = true;
+  group.add(pad);
+  if (bloom) {
+    const flower = new THREE.Mesh(LILY_FLOWER, material);
+    flower.position.set(0.06, 0.008, -0.05);
+    flower.castShadow = true;
+    flower.receiveShadow = true;
+    group.add(flower);
+  }
+  return group;
+}

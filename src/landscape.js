@@ -1,12 +1,15 @@
 import * as THREE from "three";
-import { MAT, ball, cyl, place, rng } from "./lib.js";
+import { MAT, cyl, place, rng } from "./lib.js";
+import { createRealisticWater } from "./water.js";
+import { createWaterLily } from "./flowers.js";
+import { STONE_VARIANTS, stoneMaterial } from "./stone.js";
 
 export { createCoconutTree, createPineTree, createRoundTree, createShrub } from "./trees.js";
 export { createGrass } from "./grass.js";
 export { createFlowers } from "./flowers.js";
 
 export const POND_RADIUS = 3.2;
-const ROCK_COLORS = [0x9d9a90, 0x85837a, 0xaaa69a, 0x77756d];
+const ROCK_TINTS = [0xffffff, 0xe4e2dc, 0xf4efe4, 0xd2d4d0];
 
 const range = (rand, min, max) => min + (max - min) * rand();
 const pick = (rand, values) => values[Math.floor(rand() * values.length)];
@@ -48,41 +51,49 @@ export function createStonePath(rand = rng(2026), length = 20.1) {
   return group;
 }
 
-export function createWater(radius = POND_RADIUS) {
-  return horizontalSurface(new THREE.CircleGeometry(radius, 28), MAT.water);
+export function createWater(radius = POND_RADIUS, floaters = []) {
+  return createRealisticWater(radius, floaters);
 }
 
 export function createLotus(bloom = true) {
-  const group = new THREE.Group();
-  cyl(group, 0.35, 0.35, 0.02, MAT.leafLight, 0, 0.01, 0, 10, { cast: false });
-  if (bloom) ball(group, 0.12, MAT.lotus, 0.1, 0.1, 0);
-  return group;
+  return createWaterLily(bloom);
 }
 
 export function createPond(rand = rng(2026), radius = POND_RADIUS) {
   const group = new THREE.Group();
-  place(group, createWater(radius), 0, 0.03);
+  const lilies = [];
+  place(group, createWater(radius, lilies), 0, 0.03);
   for (let i = 0; i < 6; i++) {
     const angle = range(rand, 0, Math.PI * 2);
     const distance = range(rand, 0.4, radius - 0.6);
-    place(group, createLotus(i % 2 === 0), Math.cos(angle) * distance, 0.04, Math.sin(angle) * distance);
+    const lily = createLotus(i % 2 === 0);
+    lily.scale.setScalar(range(rand, 0.85, 1.15));
+    lilies.push(place(group, lily, Math.cos(angle) * distance, 0.034, Math.sin(angle) * distance, rand() * Math.PI * 2));
   }
   return group;
 }
 
 export function createRocks(rocks = [{ x: 0, z: 0, s: 1, flatness: 0.6 }], rand = rng(2026)) {
-  const mesh = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1, 0), MAT.instanceFlat, rocks.length);
+  // Batu realistis (lihat stone.js): 4 varian bentuk, masing-masing satu InstancedMesh.
+  const group = new THREE.Group();
+  const batches = STONE_VARIANTS.map(() => []);
+  rocks.forEach((rock, i) => batches[i % batches.length].push(rock));
   const dummy = new THREE.Object3D();
   const color = new THREE.Color();
-  rocks.forEach(({ x, z, s, flatness }, i) => {
-    dummy.position.set(x, s * flatness * 0.35, z);
-    dummy.rotation.set(rand() * 3, rand() * 6, rand() * 3);
-    dummy.scale.set(s * range(rand, 0.8, 1.3), s * flatness, s * range(rand, 0.8, 1.2));
-    dummy.updateMatrix();
-    mesh.setMatrixAt(i, dummy.matrix);
-    mesh.setColorAt(i, color.setHex(pick(rand, ROCK_COLORS)));
+  batches.forEach((batch, v) => {
+    if (!batch.length) return;
+    const mesh = new THREE.InstancedMesh(STONE_VARIANTS[v], stoneMaterial, batch.length);
+    batch.forEach(({ x, z, s, flatness }, i) => {
+      dummy.position.set(x, s * flatness * 0.3, z);
+      dummy.rotation.set((rand() - 0.5) * 0.6, rand() * 6, (rand() - 0.5) * 0.6);
+      dummy.scale.set(s * range(rand, 0.9, 1.35), s * flatness, s * range(rand, 0.9, 1.25));
+      dummy.updateMatrix();
+      mesh.setMatrixAt(i, dummy.matrix);
+      mesh.setColorAt(i, color.setHex(pick(rand, ROCK_TINTS)));
+    });
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    group.add(mesh);
   });
-  mesh.castShadow = true;
-  mesh.receiveShadow = true;
-  return mesh;
+  return group;
 }
