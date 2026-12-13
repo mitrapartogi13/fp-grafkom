@@ -1,6 +1,7 @@
 // Tata ruang dari sumbu +z (depan): pendopo, pringgitan, dalem, lalu senthong.
 import * as THREE from "three";
 import { MAT, box, cyl, beam, ring, place, tag } from "./lib.js";
+import { createCarvedSkin, createCarvedUmpak } from "./carving.js";
 import {
   createBed, createBench, createCupboard, createDiningSet, createGamelan,
   createKelir, createLesehan, createStatue,
@@ -21,7 +22,7 @@ const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const lerp = THREE.MathUtils.lerp;
 
 // b = alas (bx, bz, by), t = puncak (tx, tz, ty). tz ~ 0 menghasilkan bubungan.
-function frustumGeometry({ bx, bz, by, tx, tz, ty }) {
+export function frustumGeometry({ bx, bz, by, tx, tz, ty }) {
   const B = [[-bx, by, bz], [bx, by, bz], [bx, by, -bz], [-bx, by, -bz]];
   const T = [[-tx, ty, tz], [tx, ty, tz], [tx, ty, -tz], [-tx, ty, -tz]];
   const pos = [];
@@ -89,10 +90,13 @@ export function createRoof(dimensions = PENDOPO_FRAME) {
 
 export function createPillar(height = GURU_HEIGHT, width = 0.34, mat = MAT.wood, info = "soko-guru") {
   const g = tag(new THREE.Group(), info);
-  const umpak = tag(cyl(g, 0.22, 0.32, 0.35, MAT.umpak, 0, 0.175, 0, 4, { solid: true }), "umpak");
-  umpak.rotation.y = Math.PI / 4;
+  g.add(tag(createCarvedUmpak(), "umpak"));
   const h = height - 0.35;
   box(g, width, h, width, mat, 0, 0.35 + h / 2, 0, { solid: true });
+  // ukiran menutup seluruh batang: ujung atas, tengah, ujung bawah menyambung
+  const skin = createCarvedSkin(width, h, mat);
+  skin.position.y = 0.35 + h / 2;
+  g.add(skin);
   return g;
 }
 
