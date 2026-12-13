@@ -198,16 +198,16 @@ export const ENTRIES = {
     jawa: "lampu gantung",
     body: "Sebelum ada listrik, rumah Jawa diterangi sentir (pelita kecil), teplok (lampu minyak yang ditempel di dinding), dan lampu gantung berminyak. Lampu gantung biasanya dipasang di tengah ruang, di bawah tumpang sari.",
     fakta: "Lampu di replika ini adalah PointLight dengan peluruhan kuadrat (decay = 2), sesuai hukum kuadrat terbalik: dua kali lebih jauh berarti empat kali lebih redup. Efeknya paling jelas pada malam hari (tekan N).",
-    petunjuk: "Lampu yang tergantung di tengah pendopo atau dalem.",
+    petunjuk: "Lampu yang tergantung di pendopo, dalem, atau di bawah atap gapura.",
   },
 
   // ---------- Halaman ----------
   gapura: {
     kategori: "Halaman",
-    title: "Gapura Candi Bentar",
-    jawa: "candi bentar",
-    body: "Gerbang masuk berupa bangunan bata yang seolah terbelah dua tanpa atap penghubung. Bentuk ini sudah dikenal sejak zaman Majapahit, misalnya Gapura Wringin Lawang di Trowulan, Jawa Timur.",
-    fakta: "Kini gapura candi bentar paling mudah ditemui di Bali, sebagai gerbang pura dan bangunan umum.",
+    title: "Gapura Paduraksa",
+    jawa: "regol, paduraksa",
+    body: "Gerbang masuk dari bata merah yang kedua pilarnya disatukan balok kayu berukir dan atap genteng limasan. Gapura beratap seperti ini disebut paduraksa, berbeda dengan candi bentar yang terbelah tanpa atap. Pilarnya dihiasi panel ukiran sulur dan bunga dari batu paras, dan dua lentera digantung di bawah atapnya untuk menerangi jalan masuk.",
+    fakta: "Gapura Bajang Ratu di Trowulan, Jawa Timur, peninggalan Majapahit, adalah contoh gapura paduraksa yang masih berdiri hingga kini.",
     petunjuk: "Gerbang di ujung jalan setapak.",
   },
   sumur: {

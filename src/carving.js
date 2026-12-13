@@ -3,7 +3,7 @@
 import * as THREE from "three";
 
 const FACE_PX = 200;
-const W = FACE_PX * 4;
+let W = FACE_PX * 4;
 const PX = FACE_PX / 256;
 const END_ASPECT = 1.625;
 const MID_ASPECT = 3;
@@ -109,8 +109,10 @@ class Painter {
 
   paint(design) {
     const all = [...this.layers, this.groove];
-    for (let face = 0; face < 4; face++) {
-      for (const dx of [-W, 0, W]) {
+    // Panel satu sisi (oneFace) tidak membungkus, cukup digambar sekali.
+    const faces = W / FACE_PX;
+    for (let face = 0; face < faces; face++) {
+      for (const dx of faces > 1 ? [-W, 0, W] : [0]) {
         for (const g of all) {
           g.setTransform(FACE_PX, 0, 0, FACE_PX, dx + face * FACE_PX, 0);
           g.lineCap = "round";
@@ -864,6 +866,143 @@ export function createCarvedSkin(width, height, baseMat) {
   const lod = new THREE.LOD();
   const noRay = () => {};
   for (const [geo, dist] of [[hi, 0], [lo, 12]]) {
+    const m = new THREE.Mesh(geo, mat);
+    m.receiveShadow = true;
+    m.castShadow = false;
+    m.raycast = noRay;
+    lod.addLevel(m, dist);
+  }
+  return lod;
+}
+
+// Panel datar tidak membungkus 4 sisi: pola dibangun selebar satu sisi (W sementara = FACE_PX).
+function oneFace(fn) {
+  const prev = W;
+  W = FACE_PX;
+  try {
+    return fn();
+  } finally {
+    W = prev;
+  }
+}
+
+function panelFrame(p, A) {
+  const e = 0.07;
+  p.band(0, [[e, e], [1 - e, e], [1 - e, A - e], [e, A - e], [e, e]], 0.05, 0.05, 0.5);
+}
+
+function scrollVine(p, a, b) {
+  const n = Math.max(2, Math.round((b - a) / 0.85));
+  const step = (b - a) / n;
+  const ctrl = [[0.5, a - 0.05]];
+  for (let k = 0; k <= n; k++) ctrl.push([0.5 + (k % 2 ? 0.13 : -0.13), a + k * step]);
+  ctrl.push([0.5, b + 0.05]);
+  p.stem(ctrl, 0.07, { w1: 0.06 });
+  for (let k = 0; k < n; k++) {
+    const s = k % 2 ? -1 : 1;
+    const y = a + (k + 0.5) * step;
+    const cx = 0.5 + s * 0.17;
+    const vol = volute(cx, y, 0.15, 1.1, s > 0 ? Math.PI : 0, s);
+    p.band(0, vol, 0.065, 0.03, 0.62);
+    const end = vol[vol.length - 1];
+    p.disc(0, end[0], end[1], 0.035, 0.72);
+    p.beads(volute(cx, y, 0.1, 0.75, s > 0 ? Math.PI : 0, s, 50), 0.022, 0.014, 7, 0.08, 0.9);
+    p.line(vol.slice(4, -8), 0.008, 0.45);
+    p.leaf([[0.5, y - step * 0.32], [0.5 - s * 0.2, y - step * 0.26], [0.5 - s * 0.33, y - step * 0.02], [0.5 - s * 0.27, y + step * 0.26]],
+      0.24, { lobes: 5, curl: 0.04, curlDir: s > 0 ? -1 : 1, flip: s > 0 });
+    p.leaf([[0.5, y + step * 0.3], [0.5 + s * 0.16, y + step * 0.42], [0.5 + s * 0.3, y + step * 0.44]], 0.12,
+      { lobes: 3, curl: 0.02, curlDir: s > 0 ? 1 : -1, level: 0.62 });
+    if (k % 2 === 0) p.flower(0.5 - s * 0.24, y + step * 0.36, 0.08, { rot: k });
+  }
+}
+
+function rosette(p, cx, cy, R) {
+  for (let k = 0; k < 4; k++) {
+    const a = Math.PI / 4 + (k * Math.PI) / 2;
+    const c = Math.cos(a);
+    const s = Math.sin(a);
+    const at = (r, t) => [cx + c * r - s * t, cy + s * r + c * t];
+    p.leaf([at(R * 0.5, 0), at(R * 0.85, R * 0.12), at(R * 1.15, R * 0.05), at(R * 1.28, -R * 0.12)], R * 0.5,
+      { lobes: 4, curl: R * 0.12, curlDir: 1 });
+    const b = a + Math.PI / 4;
+    p.bud(cx + Math.cos(b) * R * 0.62, cy + Math.sin(b) * R * 0.62, b, R * 0.45);
+  }
+  p.flower(cx, cy, R * 0.62, { n: 8, rot: Math.PI / 8 });
+}
+
+function tallPanelDesign(A) {
+  return (p) => {
+    panelFrame(p, A);
+    for (const y of [1.0, A - 1.0]) p.band(0, [[0.07, y], [0.93, y]], 0.045, 0.045, 0.5);
+    rosette(p, 0.5, 0.53, 0.32);
+    rosette(p, 0.5, A - 0.53, 0.32);
+    scrollVine(p, 1.12, A - 1.12);
+  };
+}
+
+function squarePanelDesign(p) {
+  panelFrame(p, 1);
+  rosette(p, 0.5, 0.5, 0.33);
+}
+
+const PANELS = {
+  // aspect = tinggi / lebar motif; stone = alas batu paras, selain itu kayu
+  pilaster: { aspect: 3.4, stone: true, design: tallPanelDesign(3.4) },
+  rosette: { aspect: 1, stone: true, design: squarePanelDesign },
+  frieze: { aspect: 7.2, stone: false, design: tallPanelDesign(7.2) },
+};
+const panelCache = new Map();
+
+function panelParts(kind, width, baseMat) {
+  const key = `${kind}:${width}`;
+  if (!panelCache.has(key)) panelCache.set(key, oneFace(() => buildPanel(kind, width, baseMat)));
+  return panelCache.get(key);
+}
+
+function buildPanel(kind, width, baseMat) {
+  const { aspect, stone, design } = PANELS[kind];
+  const depth = width * 0.05;
+  const base = stone ? stoneBase() : (() => {
+    const img = baseMat.map.image;
+    const g = makeCtx(img.width, img.height);
+    g.drawImage(img, 0, 0);
+    return g.getImageData(0, 0, img.width, img.height);
+  })();
+  const pat = buildPattern(design, aspect, base, stone
+    ? { depthRatio: 0.05, tile: width / FACE_PX / 0.3, aoK: 2.4, aoMin: 0.45, bg: 0.8, grooveDark: 0.4 }
+    : { depthRatio: 0.05, tile: width / FACE_PX / 1.5 });
+  const height = width * aspect;
+  const plane = (cols, rows, d) => {
+    const geo = new THREE.PlaneGeometry(width, height, cols, rows);
+    const pos = geo.attributes.position;
+    const uv = geo.attributes.uv;
+    for (let i = 0; i < pos.count; i++) {
+      const u = uv.getX(i);
+      const v = 1 - uv.getY(i); // baris canvas 0 = atas panel
+      pos.setZ(i, d ? sampleHeight(pat, u, v) * d : 0);
+      uv.setXY(i, u, v);
+    }
+    geo.computeBoundingSphere();
+    return geo;
+  };
+  return {
+    hi: plane(64, Math.round(64 * aspect), depth),
+    lo: plane(1, 1, 0),
+    mat: new THREE.MeshLambertMaterial({
+      color: stone ? MAT_SANDSTONE : baseMat.color,
+      map: pat.map,
+      normalMap: pat.normalMap,
+    }),
+  };
+}
+const MAT_SANDSTONE = 0xf2d08c;
+
+// Panel ukiran timbul menghadap +z. kind: "pilaster" | "rosette" | "frieze" (kayu, butuh baseMat).
+export function createCarvedPanel(kind, width, baseMat = null) {
+  const { hi, lo, mat } = panelParts(kind, width, baseMat);
+  const lod = new THREE.LOD();
+  const noRay = () => {};
+  for (const [geo, dist] of [[hi, 0], [lo, 18]]) {
     const m = new THREE.Mesh(geo, mat);
     m.receiveShadow = true;
     m.castShadow = false;

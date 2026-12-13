@@ -22,7 +22,7 @@ const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const lerp = THREE.MathUtils.lerp;
 
 // b = alas (bx, bz, by), t = puncak (tx, tz, ty). tz ~ 0 menghasilkan bubungan.
-function frustumGeometry({ bx, bz, by, tx, tz, ty }) {
+export function frustumGeometry({ bx, bz, by, tx, tz, ty }) {
   const B = [[-bx, by, bz], [bx, by, bz], [bx, by, -bz], [-bx, by, -bz]];
   const T = [[-tx, ty, tz], [tx, ty, tz], [tx, ty, -tz], [-tx, ty, -tz]];
   const pos = [];

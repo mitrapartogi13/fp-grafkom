@@ -86,7 +86,7 @@ function applyTime() {
   sun.intensity = t.sun;
   sun.color.setHex(t.sunColor);
   // Lampu yang dimatikan pengguna (tombol E) tetap padam saat siang/malam berganti.
-  for (const lamp of house.lamps) lamp.userData.light.intensity = lamp.userData.off ? 0 : t.lamp;
+  for (const lamp of [...house.lamps, ...env.lamps]) lamp.userData.light.intensity = lamp.userData.off ? 0 : t.lamp;
   $("night").textContent = night ? "Siang" : "Malam";
 }
 applyTime();

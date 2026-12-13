@@ -289,3 +289,57 @@ export function applyWoodUV(geo, scale) {
   }
   uv.needsUpdate = true;
 }
+
+// Bata merah ikatan setengah bata: 4 bata x 8 lapis per ulangan (lihat BRICK_TILE).
+const BRICK_TILE = { u: 0.9, v: 0.5 };
+export function brickTexture() {
+  const S = 256;
+  const bw = S / 4;
+  const bh = S / 8;
+  const [c, g] = makeCanvas(S, S);
+  const rand = rng(23);
+  g.fillStyle = "#8e6a55";
+  g.fillRect(0, 0, S, S);
+  for (let row = 0; row < 8; row++) {
+    const shift = row % 2 ? bw / 2 : 0;
+    for (let col = -1; col < 4; col++) {
+      const x = col * bw + shift;
+      const y = row * bh;
+      const k = 0.82 + rand() * 0.3;
+      const warm = rand() * 18;
+      g.fillStyle = `rgb(${Math.round(182 * k + warm)},${Math.round(92 * k)},${Math.round(60 * k)})`;
+      g.fillRect(x + 2, y + 2, bw - 4, bh - 4);
+      g.fillStyle = "rgba(255,200,160,0.14)";
+      g.fillRect(x + 2, y + 2, bw - 4, 3);
+      g.fillStyle = "rgba(50,20,10,0.18)";
+      g.fillRect(x + 2, y + bh - 5, bw - 4, 3);
+    }
+  }
+  for (let i = 0; i < 2600; i++) {
+    g.fillStyle = rand() < 0.5 ? "rgba(255,220,190,0.08)" : "rgba(40,15,5,0.12)";
+    g.fillRect(rand() * S, rand() * S, 1 + rand() * 2, 1 + rand() * 2);
+  }
+  return toTexture(c);
+}
+
+// UV planar per sisi kotak: v selalu tegak (sumbu y) agar lapisan bata mendatar.
+// (ox, oy, oz) = posisi kotak, agar lapisan bata antarkotak segaris.
+export function applyBrickUV(geo, ox = 0, oy = 0, oz = 0) {
+  const pos = geo.attributes.position;
+  const nor = geo.attributes.normal;
+  const uv = geo.attributes.uv;
+  const su = 1 / BRICK_TILE.u;
+  const sv = 1 / BRICK_TILE.v;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i) + ox;
+    const y = pos.getY(i) + oy;
+    const z = pos.getZ(i) + oz;
+    const nx = Math.abs(nor.getX(i));
+    const ny = Math.abs(nor.getY(i));
+    const nz = Math.abs(nor.getZ(i));
+    if (ny > nx && ny > nz) uv.setXY(i, x * su, z * su);
+    else if (nx > nz) uv.setXY(i, z * su, y * sv);
+    else uv.setXY(i, x * su, y * sv);
+  }
+  uv.needsUpdate = true;
+}

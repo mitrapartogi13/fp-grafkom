@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { woodTexture, roofTexture, turfTexture, applyWoodUV, rng } from "./textures.js";
+import { woodTexture, roofTexture, turfTexture, brickTexture, applyWoodUV, applyBrickUV, rng } from "./textures.js";
 
 export { rng };
 
@@ -42,6 +42,10 @@ export const MAT = {
   stone: lambert(0x9d9a90),
   stoneDark: lambert(0x75736b),
   brick: lambert(0xa4553a),
+  // bata bertekstur; UV diatur box() lewat applyBrickUV
+  brickWall: lambert(0xffffff, { map: brickTexture() }),
+  sandstone: lambert(0xd9c296),
+  terracotta: lambert(0x9c4a2e),
   trunk: lambert(0x5d4027),
   palm: lambert(0x8a7458),
   leaf: lambert(0x3f8030, { flatShading: true }),
@@ -79,6 +83,7 @@ export function place(parent, object, x = 0, y = 0, z = 0, rotY = 0) {
 export function box(parent, w, h, d, mat, x = 0, y = 0, z = 0, opt = {}) {
   const geo = new THREE.BoxGeometry(w, h, d);
   if (mat.userData?.woodUV) applyWoodUV(geo, mat.userData.woodUV);
+  if (mat === MAT.brickWall) applyBrickUV(geo, x, y, z);
   return finish(new THREE.Mesh(geo, mat), parent, x, y, z, opt);
 }
 
