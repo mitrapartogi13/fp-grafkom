@@ -46,11 +46,11 @@ kartu muncul sampai jarak 8 m, tetapi aksi baru bisa dilakukan dari jarak 3,5 m.
 
 | Benda | E | Q |
 |---|---|---|
-| Gamelan | mainkan/hentikan gendhing lancaran | - |
+| Gamelan | mainkan/hentikan lagu terpilih | ganti lagu (lancaran, Gundul-Gundul Pacul, Gambang Suling) |
 | Gong, saron, kendang | pukul instrumen itu (saron memainkan nada bilahnya) | mainkan/hentikan gendhing |
 | Kelir wayang / blencong | mulai/akhiri pertunjukan wayang (bayangan real-time) | - |
 | Sumur | menimba air | - |
-| Lampu gantung | nyalakan/matikan | - |
+| Lampu gantung, robyong, teplok | nyalakan/matikan | - |
 | Pintu dalem | buka/tutup | - |
 
 Gendhing lancaran memakai pola kolotomik 16 ketukan: kethuk di ketukan ganjil,
