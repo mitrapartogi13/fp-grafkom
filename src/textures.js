@@ -11,14 +11,14 @@ export function rng(seed) {
   };
 }
 
-function makeCanvas(w, h) {
+export function makeCanvas(w, h) {
   const c = document.createElement("canvas");
   c.width = w;
   c.height = h;
   return [c, c.getContext("2d")];
 }
 
-function toTexture(canvas) {
+export function toTexture(canvas) {
   const tex = new THREE.CanvasTexture(canvas);
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;

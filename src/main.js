@@ -8,7 +8,7 @@ import { setGrassTime } from "./grass.js";
 import { CameraRig, PRESETS } from "./camera.js";
 import { COMPONENT_GROUPS, COMPONENTS } from "./component-catalog.js";
 import { ComponentPreview } from "./component-preview.js";
-import { GamelanAudio } from "./audio.js";
+import { GamelanAudio, SONGS } from "./audio.js";
 import { createInteractions } from "./interactions.js";
 
 const $ = (id) => document.getElementById(id);
@@ -86,7 +86,7 @@ function applyTime() {
   sun.intensity = t.sun;
   sun.color.setHex(t.sunColor);
   // Lampu yang dimatikan pengguna (tombol E) tetap padam saat siang/malam berganti.
-  for (const lamp of [...house.lamps, ...env.lamps]) lamp.userData.light.intensity = lamp.userData.off ? 0 : t.lamp;
+  for (const lamp of [...house.lamps, ...env.lamps]) lamp.userData.light.intensity = lamp.userData.off ? 0 : t.lamp * (lamp.userData.power ?? 1);
   $("night").textContent = night ? "Siang" : "Malam";
 }
 applyTime();
@@ -105,7 +105,16 @@ const interactions = createInteractions({
   dom: renderer.domElement,
   onDoorsChanged: () => doorsChanged(),
   onLampsChanged: () => applyTime(),
+  onSongChanged: (song) => ($("song").value = song.id),
 });
+
+// Pilihan lagu gamelan: berganti lagu saat sedang dimainkan langsung mulai dari awal.
+for (const song of SONGS) $("song").append(new Option(song.title, song.id));
+$("song").onchange = (e) => {
+  audio.setSong(e.target.value);
+  interactions.refresh();
+  e.target.blur(); // agar tombol keyboard kembali ke kontrol kamera
+};
 
 const components = new Map(COMPONENTS.map((component) => [component.id, component]));
 const viewSelect = $("view-select");

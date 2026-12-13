@@ -40,7 +40,7 @@ function loadFound() {
   }
 }
 
-export function createInteractions({ scene, camera, dom, rig, house, env, audio, doorBoxes, onDoorsChanged, onLampsChanged }) {
+export function createInteractions({ scene, camera, dom, rig, house, env, audio, doorBoxes, onDoorsChanged, onLampsChanged, onSongChanged }) {
   const roots = [house.group, ...env.interactables];
   const raycaster = new THREE.Raycaster();
   const pointer = new THREE.Vector2();
@@ -95,7 +95,7 @@ export function createInteractions({ scene, camera, dom, rig, house, env, audio,
       const g = gongs.find((s) => s.pivot.userData.kind === e.kind);
       if (g) g.vel += e.kind === "gong" ? 0.5 : 0.7;
     } else if (e.kind === "saron") {
-      const i = SARON_STEPS.indexOf(e.step);
+      const i = e.bar ?? SARON_STEPS.indexOf(e.step);
       const rows = e.row !== undefined ? [e.row] : [0, 1];
       for (const r of rows) if (gamelan.bars[r]?.[i]) dips.set(gamelan.bars[r][i], 1);
     } else if (e.kind === "kendang") {
@@ -151,15 +151,34 @@ export function createInteractions({ scene, camera, dom, rig, house, env, audio,
     const ra = a.userData.rest;
     const rb = b.userData.rest;
     const rg = gunungan.userData.rest;
-    // Dua tokoh saling mendekat, menjauh, dan maju ke arah blencong
+    const smooth = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
+    // Babak 1 (0-6 s): gunungan dibuka, diputar-putar, dan dibawa mendekat ke blencong.
+    // Lalu gunungan ditancapkan di sisi kanan, dan babak perang dimulai.
+    const away = smooth((t - 5) / 1.5);
+    const intro = 1 - away;
+    gunungan.position.set(
+      rg.x + 0.55 * away,
+      rg.y + 0.1 * intro * Math.abs(Math.sin(t * 1.2)),
+      rg.z + intro * 0.3 * (0.5 - 0.5 * Math.cos(t * 1.1)) - 0.04 * away,
+    );
+    gunungan.rotation.z = intro * 0.3 * Math.sin(t * 1.6) - away * 0.12;
+    // Perang: dua tokoh saling mendekat, menerjang, mundur, dan maju ke arah blencong
     // (bayangan membesar saat wayang mendekati sumber cahaya).
-    a.position.set(ra.x + 0.2 + 0.2 * Math.sin(t * 0.6), ra.y + 0.06 + 0.02 * Math.abs(Math.sin(t * 3)), ra.z + 0.2 * (0.5 + 0.5 * Math.sin(t * 0.7)));
-    b.position.set(rb.x - 0.2 - 0.2 * Math.sin(t * 0.6 + 1), rb.y + 0.06 + 0.02 * Math.abs(Math.sin(t * 2.6 + 1)), rb.z + 0.2 * (0.5 + 0.5 * Math.sin(t * 0.5 + 2)));
-    a.rotation.z = 0.08 * Math.sin(t * 2.1);
-    b.rotation.z = -0.08 * Math.sin(t * 1.8 + 0.5);
-    // Gunungan diputar-putar dalang lalu dibawa mendekat ke blencong.
-    gunungan.position.set(rg.x, rg.y + 0.08, rg.z + 0.3 * (0.5 - 0.5 * Math.cos(t * 0.35)));
-    gunungan.rotation.z = 0.25 * Math.sin(t * 0.9);
+    const f = smooth((t - 5.5) / 1.5);
+    const ft = Math.max(0, t - 5.5);
+    const lunge = Math.max(0, Math.sin(ft * 2.4)) ** 6; // terjangan singkat
+    a.position.set(
+      ra.x + f * (0.12 + 0.15 * Math.sin(ft * 0.6) + 0.12 * lunge),
+      ra.y + f * (0.06 + 0.03 * Math.abs(Math.sin(ft * 3))),
+      ra.z + f * 0.2 * (0.5 + 0.5 * Math.sin(ft * 0.7)),
+    );
+    b.position.set(
+      rb.x - f * (0.12 + 0.15 * Math.sin(ft * 0.6 + 1) + 0.12 * Math.max(0, Math.sin(ft * 2.4 + Math.PI)) ** 6),
+      rb.y + f * (0.06 + 0.03 * Math.abs(Math.sin(ft * 2.6 + 1))),
+      rb.z + f * 0.2 * (0.5 + 0.5 * Math.sin(ft * 0.5 + 2)),
+    );
+    a.rotation.z = f * (0.08 * Math.sin(ft * 2.1) - 0.15 * lunge);
+    b.rotation.z = -f * 0.08 * Math.sin(ft * 1.8 + 0.5);
     // Ketukan cempala (dhodhogan) berkelompok 2-4 kali.
     if (t >= wayang.nextKnock) {
       const n = 2 + Math.floor(Math.random() * 3);
@@ -205,19 +224,23 @@ export function createInteractions({ scene, camera, dom, rig, house, env, audio,
 
   function toggleLamp(lamp) {
     const off = (lamp.userData.off = !lamp.userData.off);
-    lamp.userData.bulb.material = off ? MAT.bulbOff : MAT.bulb;
+    for (const bulb of [].concat(lamp.userData.bulb)) {
+      bulb.material = off ? (bulb.userData.offMat ?? MAT.bulbOff) : (bulb.userData.onMat ?? MAT.bulb);
+    }
     onLampsChanged();
   }
 
   // ---------------- aksi per benda ----------------
   let kendangStroke = 0;
   const gendhing = () => ({
-    label: audio.playing ? "Hentikan gendhing" : "Mainkan gendhing lancaran",
+    label: audio.playing ? `Hentikan "${audio.songTitle}"` : `Mainkan "${audio.songTitle}"`,
     run: () => audio.toggleGendhing(),
   });
+  const gantiLagu = () => ({ label: "Ganti lagu", run: () => onSongChanged(audio.nextSong()) });
+  const lampAction = { e: (o) => ({ label: o.userData.off ? "Nyalakan lampu" : "Matikan lampu", run: () => toggleLamp(o) }) };
   const ACTIONS = {
     pintu: { e: (o) => ({ label: `${o.userData.open ? "Tutup" : "Buka"} pintu`, run: () => (house.toggleDoor(o), onDoorsChanged()) }) },
-    gamelan: { e: gendhing },
+    gamelan: { e: gendhing, q: gantiLagu },
     gong: {
       e: (o) => {
         const kind = o.userData.kind;
@@ -242,7 +265,9 @@ export function createInteractions({ scene, camera, dom, rig, house, env, audio,
     wayang: { e: () => ({ label: wayang.on ? "Akhiri pertunjukan wayang" : "Mulai pertunjukan wayang", run: toggleWayang }) },
     blencong: { e: () => ({ label: wayang.on ? "Padamkan blencong" : "Nyalakan blencong", run: toggleWayang }) },
     sumur: { e: () => ({ label: timba.phase === "idle" ? "Timba air" : "Sedang menimba…", run: drawWater, busy: timba.phase !== "idle" }) },
-    lampu: { e: (o) => ({ label: o.userData.off ? "Nyalakan lampu" : "Matikan lampu", run: () => toggleLamp(o) }) },
+    lampu: lampAction,
+    robyong: lampAction,
+    teplok: lampAction,
   };
 
   // ---------------- picking ----------------
@@ -394,7 +419,7 @@ export function createInteractions({ scene, camera, dom, rig, house, env, audio,
       detail.append(
         el("h3", "", "Selamat menjelajah!"),
         el("p", "", "Arahkan mouse (mode orbit) atau crosshair (mode jalan) ke bagian rumah untuk menemukan pengetahuan baru. Memasuki setiap ruang juga menambah jurnal."),
-        el("p", "", "Tekan E/Q pada gamelan, wayang, sumur, pintu, dan lampu untuk mencobanya."),
+        el("p", "", "Tekan E/Q pada gamelan, wayang, sumur, pintu, dan lampu untuk mencobanya. Q pada gamelan mengganti lagu."),
       );
       return;
     }

@@ -22,14 +22,69 @@ const freqOf = (step, octave = 0) => BASE_FREQ * 2 ** ((step * SLENDRO_CENTS) / 
 // Kolotomik: kethuk di ketukan ganjil, kempul di 6, 10, 14 (ketukan 2 = wela,
 // kempul tidak dipukul), kenong di 4, 8, 12, 16, gong di ketukan 16.
 const NUM_TO_STEP = { 1: 0, 2: 1, 3: 2, 5: 3, 6: 4 };
-const BALUNGAN = [5, 3, 5, 2, 5, 3, 5, 2, 6, 5, 3, 2, 3, 5, 6, 5].map((n) => NUM_TO_STEP[n]);
-const BEAT = 0.55; // detik per ketukan (irama lancar)
+
+// Daftar lagu. Notasi angka satu token per ketukan: angka = pukul bilah,
+// ' = oktaf atas, "." = nada ditahan (tidak dipukul). Panjang lagu dibulatkan
+// ke kelipatan 16 ketukan agar pola kolotomik (kenong, kempul, gong) tetap utuh.
+// Lagu dolanan dimainkan dalam laras diatonis seperti pada gamelan campursari,
+// sehingga melodinya sama dengan yang biasa dinyanyikan.
+const DIATONIC_CENTS = [0, 200, 400, 500, 700, 900, 1100]; // do re mi fa sol la si
+const DIATONIC_BASE = 392; // do (Hz), pendekatan
+export const SONGS = [
+  {
+    id: "lancaran",
+    title: "Lancaran (balungan slendro)",
+    laras: "slendro",
+    beat: 0.55,
+    notes: "5 3 5 2 5 3 5 2 6 5 3 2 3 5 6 5",
+  },
+  {
+    id: "gundul-pacul",
+    title: "Gundul-Gundul Pacul",
+    laras: "diatonis",
+    beat: 0.42,
+    notes: `1 3 1 3 4 5 5 .  7 1' 7 1' 7 5 . .
+            1 3 1 3 4 5 5 .  7 1' 7 1' 7 5 . .
+            1 3 5 4 4 5 4 3 1 4 3 1 . . . .
+            1 3 5 4 4 5 4 3 1 4 3 1 . . . .`,
+  },
+  {
+    id: "gambang-suling",
+    title: "Gambang Suling (Ki Nartosabdho)",
+    laras: "diatonis",
+    beat: 0.4,
+    notes: `7 1' 7 3' . . . .  7 1' 7 6 5 4 . .
+            3' 5' 3' 4' 7 1' 7 5 4 3 . . . . . .
+            3' 5' 4' 5' 3' 1' 7 6 6 7 1' 7 5 5 7 5 4 6 . . . . . .
+            6 7 1' 7 3' 1' 7 5 4 3 . . . . . .`,
+  },
+];
+
+// Notasi -> daftar ketukan { freq, bar } (null = ditahan).
+function parseSong(song) {
+  const beats = song.notes.trim().split(/\s+/).map((tok) => {
+    if (tok === ".") return null;
+    const n = Number(tok[0]);
+    const oct = (tok.match(/'/g) || []).length;
+    if (song.laras === "slendro") {
+      const step = NUM_TO_STEP[n] + oct * 5;
+      return { step, freq: freqOf(step), bar: SARON_BAR(step) };
+    }
+    const freq = DIATONIC_BASE * 2 ** (DIATONIC_CENTS[n - 1] / 1200 + oct);
+    return { freq, bar: Math.min(6, n - 1 + oct * 7) };
+  });
+  while (beats.length % 16) beats.push(null);
+  return beats;
+}
+// Bilah saron (0..6, urutan 6 1 2 3 5 6 1) untuk animasi.
+const SARON_BAR = (step) => Math.max(0, Math.min(6, step + 1));
 
 export class GamelanAudio {
   constructor() {
     this.ctx = null;
     this.muted = false;
     this.playing = false; // gendhing sedang dimainkan
+    this.setSong(SONGS[0].id);
     this.events = []; // { time, kind, step, row } untuk sinkron animasi
     this.timer = null;
   }
@@ -122,11 +177,16 @@ export class GamelanAudio {
   }
 
   // ---------------- instrumen ----------------
-  saron(step, t) {
-    this.metal(freqOf(step), t, {
+  saron(step, t, freq = freqOf(step)) {
+    this.metal(freq, t, {
       partials: [[1, 1, 1], [2.76, 0.22, 0.35], [5.4, 0.08, 0.15]], gain: 0.22, decay: 1.6, ombak: 1.5,
     });
     this.burst(t, { freq: 3000, q: 1.5, gain: 0.05, decay: 0.03 });
+  }
+
+  // Peking: saron kecil satu oktaf di atas, bunyi lebih nyaring dan pendek.
+  peking(freq, t) {
+    this.metal(freq * 2, t, { partials: [[1, 1, 1], [2.76, 0.18, 0.3]], gain: 0.09, decay: 0.7, ombak: 2 });
   }
 
   gong(t) {
@@ -138,14 +198,14 @@ export class GamelanAudio {
     this.burst(t, { type: "lowpass", freq: 300, gain: 0.15, decay: 0.25 });
   }
 
-  kempul(step, t) {
-    this.metal(freqOf(step, -2), t, {
+  kempul(step, t, freq = freqOf(step, -2)) {
+    this.metal(freq, t, {
       partials: [[1, 1, 1], [2, 0.4, 0.6], [3.02, 0.15, 0.35]], gain: 0.26, decay: 3.5, ombak: 2.2, attack: 0.01,
     });
   }
 
-  kenong(step, t) {
-    this.metal(freqOf(step, -1), t, {
+  kenong(step, t, freq = freqOf(step, -1)) {
+    this.metal(freq, t, {
       partials: [[1, 1, 1], [2.01, 0.3, 0.5], [3.1, 0.1, 0.3]], gain: 0.2, decay: 2.4, ombak: 3,
     });
   }
@@ -186,25 +246,45 @@ export class GamelanAudio {
     this.burst(t + 0.05, { freq: 1200, q: 0.8, gain: 0.15, decay: 0.4 });
   }
 
+  get songTitle() {
+    return this.song.title;
+  }
+
   // Satu pukulan langsung (tombol E) atau dari sequencer, plus event untuk animasi.
-  strike(kind, { step = 0, row, stroke, delay = 0, when } = {}) {
+  strike(kind, { step = 0, row, stroke, delay = 0, when, freq, bar } = {}) {
     if (!this.ensure()) return;
     const t = when ?? this.ctx.currentTime + 0.01 + delay;
     switch (kind) {
-      case "saron": this.saron(step, t); break;
+      case "saron": this.saron(step, t, freq); break;
+      case "peking": this.peking(freq, t); break;
       case "gong": this.gong(t); break;
-      case "kempul": this.kempul(step, t); break;
-      case "kenong": this.kenong(step, t); break;
+      case "kempul": this.kempul(step, t, freq); break;
+      case "kenong": this.kenong(step, t, freq); break;
       case "kethuk": this.kethuk(t); break;
       case "kendang": this.kendang(stroke, t); break;
       case "cempala": this.cempala(t); break;
       case "splash": this.splash(t); break;
       default: return;
     }
-    this.events.push({ time: t, kind, step, row, stroke });
+    this.events.push({ time: t, kind, step, row, stroke, bar });
   }
 
-  // ---------------- gendhing (lancaran) ----------------
+  // ---------------- gendhing / lagu ----------------
+  setSong(id) {
+    this.song = SONGS.find((s) => s.id === id) ?? SONGS[0];
+    this.beats = parseSong(this.song);
+    if (this.playing) {
+      this.beat = 0;
+      this.nextTime = this.ctx.currentTime + 0.15;
+    }
+    return this.song;
+  }
+
+  nextSong() {
+    const i = SONGS.indexOf(this.song);
+    return this.setSong(SONGS[(i + 1) % SONGS.length].id);
+  }
+
   startGendhing() {
     if (!this.ensure() || this.playing) return;
     this.playing = true;
@@ -229,20 +309,33 @@ export class GamelanAudio {
 
   schedule() {
     while (this.nextTime < this.ctx.currentTime + 0.12) {
-      this.playBeat(this.beat % 16, this.nextTime);
+      this.playBeat(this.beat % this.beats.length, this.nextTime);
       this.beat++;
-      this.nextTime += BEAT;
+      this.nextTime += this.song.beat;
     }
   }
 
   playBeat(i, t) {
-    const n = i + 1; // ketukan 1..16
-    const step = BALUNGAN[i];
-    this.strike("saron", { step, when: t });
+    const n = (i % 16) + 1; // ketukan 1..16 dalam satu gongan
+    const BEAT = this.song.beat;
+    // nada balungan terakhir yang dipukul (untuk kenong/kempul saat nada ditahan)
+    let k = i;
+    while (k > 0 && !this.beats[k]) k--;
+    const note = this.beats[i];
+    const last = this.beats[k] ?? this.beats.find(Boolean);
+    const step = last.step ?? 3;
+    // laras diatonis: kenong & kempul mengikuti nada terakhir, 1 dan 2 oktaf di bawah
+    const low = (o) => (last.step === undefined ? last.freq / 2 ** o : undefined);
+    if (note) {
+      this.strike("saron", { step: note.step ?? 0, freq: note.freq, bar: note.bar, when: t });
+      if (this.song.laras !== "slendro") this.strike("peking", { freq: note.freq, when: t + BEAT / 2 });
+    }
     if (n % 2 === 1) this.strike("kethuk", { when: t });
-    if (n % 4 === 0) this.strike("kenong", { step, when: t });
-    if (n === 6 || n === 10 || n === 14) this.strike("kempul", { step, when: t });
-    if (n === 16) this.strike("gong", { when: t });
+    if (n % 4 === 0) this.strike("kenong", { step, freq: low(1), when: t });
+    if (n === 6 || n === 10 || n === 14) this.strike("kempul", { step, freq: low(2), when: t });
+    // Gong ageng di akhir lagu; akhir gongan lain ditandai kempul rendah.
+    if (n === 16 && i === this.beats.length - 1) this.strike("gong", { when: t });
+    else if (n === 16) this.strike("kempul", { step: 0, freq: low(2), when: t });
     // Pola kendang sederhana: dhung di awal & akhir gatra, tak di tengah.
     const g = n % 4;
     if (g === 1 || g === 0) this.strike("kendang", { stroke: "dhung", when: t });

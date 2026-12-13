@@ -3,7 +3,7 @@
 // title: nama, jawa: istilah Jawa (miring), ringkas: satu kalimat (toast area),
 // body: penjelasan, fakta: "Tahukah kamu?", petunjuk: lokasi di jurnal.
 
-export const CATEGORIES = ["Ruang", "Struktur", "Seni & Perabot", "Halaman"];
+export const CATEGORIES = ["Ruang", "Struktur", "Seni & Perabot", "Pusaka & Hiasan", "Halaman"];
 
 export const ENTRIES = {
   // ---------- Ruang ----------
@@ -124,10 +124,11 @@ export const ENTRIES = {
     kategori: "Seni & Perabot",
     title: "Gamelan",
     jawa: "gamelan",
-    body: "Ansambel musik tradisional yang terdiri dari metalofon (saron, bonang, gender), gong, kendang, dan instrumen lain. Gamelan Jawa memakai dua sistem nada (laras): slendro dengan 5 nada dan pelog dengan 7 nada. UNESCO menetapkan gamelan sebagai Warisan Budaya Takbenda pada tahun 2021.",
-    fakta: "Musik gamelan berputar dalam siklus. Gong ageng menandai akhir setiap putaran (gongan), sementara kenong dan kempul membaginya. Struktur ini disebut kolotomik. Tekan E untuk mendengar pola lancaran.",
+    body: "Ansambel musik tradisional yang terdiri dari metalofon (saron, bonang, gender), gong, kendang, dan instrumen lain. Gamelan Jawa memakai dua sistem nada (laras): slendro dengan 5 nada dan pelog dengan 7 nada. Gamelan campursari diselaraskan ke tangga nada diatonis sehingga bisa membawakan lagu dolanan dan lagu populer. Di replika ini tersedia lancaran, Gundul-Gundul Pacul, dan Gambang Suling. UNESCO menetapkan gamelan sebagai Warisan Budaya Takbenda pada tahun 2021.",
+    fakta: "Musik gamelan berputar dalam siklus. Gong ageng menandai akhir lagu, sementara kenong dan kempul membagi setiap gongan. Struktur ini disebut kolotomik. Tekan E untuk memainkan lagu dan Q untuk ganti lagu, atau pilih lagu di menu Lagu.",
     petunjuk: "Di sisi kiri pendopo.",
   },
+
   gong: {
     kategori: "Seni & Perabot",
     title: "Gong Ageng & Kempul",
@@ -155,11 +156,12 @@ export const ENTRIES = {
   wayang: {
     kategori: "Seni & Perabot",
     title: "Wayang Kulit",
-    jawa: "kelir, gedebog, dalang",
-    body: "Pertunjukan bayangan boneka kulit yang ditatah dan diwarnai. Dalang memainkan semua tokoh, bersuara, dan memimpin gamelan, sering semalam suntuk. Wayang ditancapkan pada gedebog (batang pisang) di depan kelir (layar putih). UNESCO menetapkan wayang sebagai Mahakarya Warisan Budaya Lisan dan Takbenda pada tahun 2003.",
-    fakta: "Gunungan atau kayon, wayang berbentuk gunung, dipakai untuk membuka dan menutup pertunjukan serta menandai pergantian adegan. Bayangan pada kelir di replika ini dihitung secara real-time dengan shadow map dari lampu titik.",
+    jawa: "kelir, gedebog, simpingan, dalang",
+    body: "Pertunjukan bayangan boneka kulit kerbau yang ditatah dan diwarnai. Dalang memainkan semua tokoh, bersuara, dan memimpin gamelan, sering semalam suntuk. Wayang ditancapkan pada gedebog (batang pisang) di depan kelir. Di kanan dan kiri kelir berderet simpingan: tokoh baik seperti Bima, Arjuna, dan Semar di kanan dalang, tokoh angkara seperti Rahwana dan para raksasa di kiri. Wayang di replika ini berasal dari foto wayang asli koleksi Tropenmuseum. UNESCO menetapkan wayang sebagai Mahakarya Warisan Budaya Lisan dan Takbenda pada tahun 2003.",
+    fakta: "Pertunjukan dibuka dengan gunungan yang ditancapkan di tengah kelir. Tekan E untuk melihatnya: gunungan diputar lalu ditepikan, kemudian Arjuna berperang melawan raksasa (mirip adegan perang kembang). Bayangan di kelir dihitung secara real-time dari lampu blencong, dan bentuknya mengikuti siluet serta lubang tatahan wayang.",
     petunjuk: "Layar putih di pringgitan.",
   },
+
   blencong: {
     kategori: "Seni & Perabot",
     title: "Blencong",
@@ -198,7 +200,174 @@ export const ENTRIES = {
     jawa: "lampu gantung",
     body: "Sebelum ada listrik, rumah Jawa diterangi sentir (pelita kecil), teplok (lampu minyak yang ditempel di dinding), dan lampu gantung berminyak. Lampu gantung biasanya dipasang di tengah ruang, di bawah tumpang sari.",
     fakta: "Lampu di replika ini adalah PointLight dengan peluruhan kuadrat (decay = 2), sesuai hukum kuadrat terbalik: dua kali lebih jauh berarti empat kali lebih redup. Efeknya paling jelas pada malam hari (tekan N).",
-    petunjuk: "Lampu yang tergantung di pendopo, dalem, atau di bawah atap gapura.",
+    petunjuk: "Lampu yang tergantung di pendopo, senthong, atau di bawah atap gapura.",
+  },
+
+
+  // ---------- Pusaka & Hiasan (interior dalem) ----------
+  keris: {
+    kategori: "Pusaka & Hiasan",
+    title: "Keris & Blawong",
+    jawa: "keris, luk, pamor, warangka, blawong",
+    body: "Keris adalah senjata tikam pusaka. Bilahnya (wilah) ada yang lurus (keris lurus) dan ada yang berlekuk (luk). Jumlah luk selalu ganjil, misalnya 3, 5, 7, 9, sampai 13 atau lebih. Bilah ditempa dari lapisan besi dan logam lain sehingga muncul pola keperakan yang disebut pamor. Di pangkal bilah terdapat ganja (palang melintang), gandhik di satu sisi, dan greneng bergerigi di sisi lain. Di rumah, keris disimpan pada blawong, papan kayu berukir yang dipasang tinggi di dinding. Keris di tengah blawong ini dihunus agar luk 13 dan pamornya terlihat.",
+    fakta: "Sarung keris (warangka dan gandar) selalu lurus walaupun bilahnya ber-luk. Bilah yang berlekuk tetap bisa masuk karena lebar gandar sudah memberi ruang untuk kelokannya. UNESCO mengakui keris Indonesia sebagai Mahakarya Warisan Budaya Lisan dan Takbenda pada tahun 2005.",
+    petunjuk: "Papan ukir dengan tiga keris di sekat senthong, sebelah kiri.",
+  },
+
+  tombak: {
+    kategori: "Pusaka & Hiasan",
+    title: "Tombak Pusaka & Ploncon",
+    jawa: "tombak, landeyan, ploncon",
+    body: "Selain keris, keluarga Jawa juga menyimpan tombak sebagai pusaka. Tangkai panjangnya disebut landeyan, dan mata tombaknya disarungi warangka kayu. Tombak-tombak disimpan berdiri pada ploncon, rak kayu dengan palang berlubang. Pada replika ini satu tombak dibiarkan terhunus agar bilah ber-luk 7 dan pamornya terlihat.",
+    fakta: "Tombak pusaka sering diberi nama kehormatan Kyai. Kyai Plered, misalnya, adalah tombak pusaka Kerajaan Mataram yang menurut babad dipakai Sutawijaya untuk mengalahkan Arya Penangsang.",
+    petunjuk: "Rak tombak di sudut kiri dalem, dekat senthong.",
+  },
+  "lukisan-pemandangan": {
+    kategori: "Pusaka & Hiasan",
+    title: "Lukisan Abdullah Suriosubroto",
+    jawa: "Mooi Indie (Hindia Molek)",
+    body: "Lukisan asli karya Abdullah Suriosubroto (1878–1941): gunung biru di kejauhan, lembah berkabut, dan rimbun nyiur. Inilah gaya Mooi Indie, artinya Hindia yang molek, yaitu pemandangan alam yang serba indah dan damai. Lukisan seperti ini banyak menghiasi rumah priyayi pada awal abad ke-20. Pelukis Mooi Indie lainnya antara lain Wakidi dan Basoeki Abdullah, putra Abdullah Suriosubroto sendiri.",
+    fakta: "Istilah Mooi Indie dipopulerkan oleh pelukis S. Sudjojono sebagai kritik: menurutnya lukisan seperti ini hanya menampilkan keindahan untuk turis dan menyembunyikan kenyataan hidup rakyat di masa penjajahan.",
+    petunjuk: "Lukisan besar di dinding kiri dalem.",
+  },
+
+  "lukisan-wayang": {
+    kategori: "Pusaka & Hiasan",
+    title: "Wayang Beber",
+    jawa: "wayang beber, sunggingan",
+    body: "Gambar ini adalah adegan wayang beber Remeng Mangunjoyo dari Gunungkidul, dibuat sekitar abad ke-18. Wayang beber adalah gulungan kertas atau kain bergambar yang dibentangkan (dibeber) adegan demi adegan sambil diceritakan oleh dalang. Tokoh-tokohnya dilukis dengan teknik sungging, yaitu pewarnaan bertingkat dengan garis halus.",
+    fakta: "Wayang beber termasuk bentuk wayang tertua di Jawa. Gulungan yang masih tersisa dirawat secara turun-temurun di Gelaran, Gunungkidul, dan di Pacitan, Jawa Timur.",
+    petunjuk: "Lukisan berbingkai di sekat senthong, sebelah kanan.",
+  },
+  "lukisan-raden-saleh": {
+    kategori: "Pusaka & Hiasan",
+    title: "Lukisan Raden Saleh",
+    jawa: "Gunung Merapi",
+    body: "Lukisan asli karya Raden Saleh (sekitar 1867): Gunung Merapi menjulang di atas dataran, dengan seorang penunggang kuda di jalan tanah. Raden Saleh lahir di Semarang, Jawa Tengah, sekitar tahun 1811. Ia belajar melukis di Belanda dan Jerman, dan kini dikenal sebagai pelopor seni lukis modern Indonesia.",
+    fakta: "Karya Raden Saleh yang paling terkenal, Penangkapan Pangeran Diponegoro (1857), adalah jawaban atas lukisan Nicolaas Pieneman tentang peristiwa yang sama. Raden Saleh sengaja melukis Diponegoro dengan sikap tegak dan bermartabat.",
+    petunjuk: "Lukisan kecil di dinding gebyok depan, di sisi kanan pintu.",
+  },
+
+  "foto-sepia": {
+    kategori: "Pusaka & Hiasan",
+    title: "Foto Leluhur: Pakubuwana X",
+    jawa: "potret, kuluk, beskap, kebaya",
+    body: "Foto-foto ini adalah potret asli dari Kasunanan Surakarta: Sri Susuhunan Pakubuwana X, permaisurinya Kangjeng Ratu Pakubuwana, dan Pakubuwana X bersama permaisuri dan putrinya. Keluarga Jawa memajang foto orang tua dan leluhur dalam bingkai jati tebal sebagai tanda hormat. Foto raja sering dipajang juga oleh abdi dalem dan kawula sebagai wujud kesetiaan.",
+    fakta: "Pakubuwana X bertakhta dari 1893 sampai 1939, salah satu masa pemerintahan terpanjang di Surakarta, dan ditetapkan sebagai Pahlawan Nasional pada tahun 2011. Warna cokelat sepia sengaja dipakai pada foto lama karena toning sepia membuat foto lebih awet.",
+    petunjuk: "Foto berbingkai di atas loro blonyo dan di atas meja konsol.",
+  },
+
+  "jam-bandul": {
+    kategori: "Pusaka & Hiasan",
+    title: "Jam Dinding Bandul",
+    jawa: "jam bandhul",
+    body: "Jam dinding berkotak kayu jati dengan bandul kuningan yang berayun di balik kaca sering ditemui di rumah-rumah lawas Jawa. Dentang jamnya menandai waktu bagi seisi rumah.",
+    fakta: "Christiaan Huygens membuat jam bandul pertama pada tahun 1656. Periode ayunan T = 2π√(L/g) hanya bergantung pada panjang bandul. Bandul di replika ini (L = 38 cm) dianimasikan dengan rumus tersebut, sekitar 1,2 detik per ayunan bolak-balik.",
+    petunjuk: "Di dinding kanan dalem.",
+  },
+  pangilon: {
+    kategori: "Pusaka & Hiasan",
+    title: "Pangilon",
+    jawa: "pangilon, ngilo",
+    body: "Pangilon adalah cermin berbingkai kayu berukir. Kata ini berasal dari ngilo, yang berarti bercermin. Cermin rias biasanya diletakkan dekat senthong atau tempat beristirahat.",
+    fakta: "Ungkapan Jawa \"ora bisa ngilo githoke dhewe\" (tidak bisa bercermin melihat tengkuk sendiri) menyindir orang yang mudah melihat kesalahan orang lain tetapi tidak melihat kesalahannya sendiri.",
+    petunjuk: "Cermin di atas amben, dinding kanan.",
+  },
+  amben: {
+    kategori: "Pusaka & Hiasan",
+    title: "Amben",
+    jawa: "amben, bale-bale",
+    body: "Dipan kayu sederhana tanpa sandaran yang dialasi tikar pandan. Amben dipakai untuk duduk santai, bercengkerama, atau tidur siang di sisi ruang.",
+    fakta: "Amben dan bale-bale dibuat tinggi dari lantai agar penghuninya terhindar dari dinginnya lantai tanah atau tegel di malam hari.",
+    petunjuk: "Dipan rendah di sisi kanan dalem.",
+  },
+  kinangan: {
+    kategori: "Pusaka & Hiasan",
+    title: "Kinangan",
+    jawa: "kinangan, nginang, kecohan",
+    body: "Nginang adalah kebiasaan mengunyah sirih dengan kapur, gambir, dan pinang. Bahan-bahannya disimpan dalam cupu-cupu kecil di atas bokor kuningan. Kecohan adalah wadah ludah kuningan yang selalu menyertai kinangan.",
+    fakta: "Mengunyah sirih membuat ludah dan gigi berwarna merah. Sesudahnya, sejumput tembakau (susur) digosokkan ke gigi.",
+    petunjuk: "Bokor kecil di atas amben dan wadah kuningan di lantai depannya.",
+  },
+  gawangan: {
+    kategori: "Pusaka & Hiasan",
+    title: "Gawangan & Kain Batik",
+    jawa: "gawangan, jarik, parang",
+    body: "Gawangan adalah penyangga kayu tempat kain dibentangkan saat membatik tulis dengan canting. Di rumah, gawangan juga dipakai untuk menyampirkan jarik agar tidak kusut. Kain di sini bermotif parang, pola diagonal yang berulang tanpa putus.",
+    fakta: "Motif parang dahulu termasuk motif larangan yang hanya boleh dikenakan keluarga keraton. UNESCO menetapkan batik Indonesia sebagai Warisan Budaya Takbenda pada 2 Oktober 2009, yang kini diperingati sebagai Hari Batik Nasional.",
+    petunjuk: "Penyangga kain di sudut depan kanan dalem.",
+  },
+  guci: {
+    kategori: "Pusaka & Hiasan",
+    title: "Guci Porselen Biru-Putih",
+    jawa: "guci",
+    body: "Porselen biru-putih dari Tiongkok masuk ke Jawa melalui perdagangan laut selama berabad-abad dan menjadi barang pajangan bergengsi. Kehadirannya di rumah Jawa menunjukkan akulturasi budaya Jawa dan Tionghoa.",
+    fakta: "Warna biru pada porselen ini berasal dari pigmen kobalt yang dilukis di bawah lapisan glasir, lalu dibakar pada suhu tinggi.",
+    petunjuk: "Di atas meja konsol, sudut depan kiri dalem.",
+  },
+  klasa: {
+    kategori: "Pusaka & Hiasan",
+    title: "Klasa",
+    jawa: "klasa, tikar pandan",
+    body: "Tikar dari anyaman daun pandan yang dikeringkan. Klasa digelar untuk duduk lesehan, alas tidur, atau alas di depan senthong tengah saat upacara.",
+    fakta: "Daun pandan duri direbus, dijemur, lalu dibelah menjadi pita-pita tipis sebelum dianyam selang-seling atas-bawah.",
+    petunjuk: "Tikar di depan senthong tengah dan di atas amben.",
+  },
+  sesaji: {
+    kategori: "Pusaka & Hiasan",
+    title: "Bokor & Pedupaan",
+    jawa: "bokor, pedupan",
+    body: "Di depan senthong tengah sering diletakkan meja kecil berisi bokor kuningan dengan rangkaian bunga melati dan mawar, serta pedupaan tempat membakar dupa atau ratus. Wewangian ini menyertai doa dan menjaga suasana sakral krobongan.",
+    fakta: "Ratus adalah campuran rempah dan kayu wangi yang dibakar. Asapnya juga dipakai untuk mengharumkan rambut dan kain.",
+    petunjuk: "Meja kecil di antara loro blonyo.",
+  },
+  langse: {
+    kategori: "Pusaka & Hiasan",
+    title: "Langse",
+    jawa: "langse",
+    body: "Tirai kain tebal, biasanya beludru merah marun atau kain batik, yang menutup pintu senthong tengah. Langse disibak ke kanan dan kiri lalu diikat tali berumbai, sehingga krobongan terlihat tetapi tetap terasa terjaga.",
+    fakta: "Bagian atas tirai yang bertepi lengkung disebut lambrekin, dari kata Belanda lambrequin.",
+    petunjuk: "Tirai merah di pintu senthong tengah.",
+  },
+  tebeng: {
+    kategori: "Pusaka & Hiasan",
+    title: "Tebeng Ukir Lung-lungan",
+    jawa: "tebeng, lung-lungan, prada",
+    body: "Tebeng adalah panel di atas pintu. Panel ini diukir motif lung-lungan, yaitu sulur tanaman yang melingkar, lalu dilapisi prada (lapisan emas) agar berkilau di ruang yang remang.",
+    fakta: "Ukiran Jawa jarang menggambarkan makhluk hidup secara utuh. Bentuk tumbuhan disamarkan menjadi sulur dan daun, sesuai pengaruh seni Islam di Jawa.",
+    petunjuk: "Panel emas di atas pintu senthong tengah.",
+  },
+  lemari: {
+    kategori: "Pusaka & Hiasan",
+    title: "Lemari Jati Lawasan",
+    jawa: "lemari",
+    body: "Lemari besar dari kayu jati berkaki pendek dengan pintu berpanel kaca es. Lemari ini menyimpan kain batik, pakaian, dan kadang pusaka keluarga.",
+    fakta: "Akar wangi sering diselipkan di antara lipatan kain di dalam lemari agar kain harum dan tidak dimakan ngengat.",
+    petunjuk: "Lemari di dinding kiri dalem dan di senthong tengen.",
+  },
+  peti: {
+    kategori: "Pusaka & Hiasan",
+    title: "Peti Kayu",
+    jawa: "kothak, peti",
+    body: "Peti kayu jati bersabuk kuningan untuk menyimpan kain, perhiasan, dan barang berharga. Peti mudah dipindahkan sehingga juga dipakai untuk membawa seserahan dalam upacara pernikahan.",
+    fakta: "Sabuk logam pada peti bukan sekadar hiasan: sabuk ini memperkuat sambungan papan kayu agar tidak merenggang.",
+    petunjuk: "Di senthong tengen (kanan).",
+  },
+  robyong: {
+    kategori: "Pusaka & Hiasan",
+    title: "Lampu Robyong",
+    jawa: "lampu robyong",
+    body: "Lampu gantung bercabang banyak dengan rangka kuningan dan kap kaca susu, digantung di tengah ruang di bawah tumpang sari. Robyong menjadi penanda kemewahan rumah priyayi dan masih dapat dilihat di keraton-keraton penerus Mataram Islam.",
+    fakta: "Mangkunegara IV dikenal memasang puluhan lampu robyong di Pendhapa Ageng Pura Mangkunegaran, Surakarta.",
+    petunjuk: "Lampu bercabang di tengah dalem.",
+  },
+  teplok: {
+    kategori: "Pusaka & Hiasan",
+    title: "Lampu Teplok",
+    jawa: "lampu teplok, semprong",
+    body: "Lampu minyak tanah yang ditempelkan (ditéplok) pada dinding atau tiang. Nyala sumbunya dilindungi semprong kaca, dan piringan logam di belakangnya memantulkan cahaya ke dalam ruang.",
+    fakta: "Semprong yang menyempit di atas membuat udara panas naik dengan cepat dan menarik udara segar dari bawah (efek cerobong), sehingga api lebih stabil, terang, dan tidak berjelaga.",
+    petunjuk: "Lampu kecil di dua soko guru belakang dalem.",
   },
 
   // ---------- Halaman ----------
