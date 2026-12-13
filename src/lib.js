@@ -55,6 +55,16 @@ export const MAT = {
   lotus: lambert(0xe58fb0),
   // warna per-instance (InstancedMesh) dikalikan dengan putih
   instanceFlat: lambert(0xffffff, { flatShading: true }),
+  // interior dalem
+  velvet: lambert(0x6a1420),
+  velvetGreen: lambert(0x1f4a32),
+  gold: new THREE.MeshPhongMaterial({ color: 0xd8ad45, specular: 0x8a6a20, shininess: 60 }),
+  silver: new THREE.MeshPhongMaterial({ color: 0xb9b6ae, specular: 0x777777, shininess: 70 }),
+  ebony: lambert(0x2b1a10),
+  ivory: lambert(0xeadcb8),
+  milkGlass: lambert(0xf3eee2, { transparent: true, opacity: 0.92, side: THREE.DoubleSide }),
+  glass: new THREE.MeshPhongMaterial({ color: 0xdfeee8, specular: 0xffffff, shininess: 90, transparent: true, opacity: 0.28, depthWrite: false, side: THREE.DoubleSide }),
+  mirror: new THREE.MeshPhongMaterial({ color: 0x9fb0b6, specular: 0xffffff, shininess: 120 }),
 };
 
 function finish(mesh, parent, x, y, z, opt) {
