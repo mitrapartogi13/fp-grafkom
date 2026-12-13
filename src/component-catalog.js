@@ -7,9 +7,15 @@ import {
   createBed, createBench, createChair, createCupboard, createDiningSet,
   createGamelan, createKelir, createLesehan, createStatue, createTable,
 } from "./furniture.js";
-import { createFenceSegment, createGate, createWell } from "./environment.js";
 import {
-  createCoconutTree, createFlowers, createGrass, createGround, createLotus, createPineTree,
+  createAmben, createBlawong, createKerisLuk, createRadenSalehPainting, createConsoleTable, createGawangan, createGuci, createKeris, createKinangan,
+  createKlasa, createMooiIndiePainting, createPangilon, createPeti, createPloncon, createRobyong,
+  createSepiaPortrait, createSesaji, createTebeng, createTeplok, createWallClock, createWayangPainting,
+} from "./interior.js";
+import { createFenceSegment, createGate, createWell } from "./environment.js";
+import { FLOWER_COMPONENTS } from "./flowers.js";
+import {
+  createCoconutTree, createGrass, createGround, createLotus, createPineTree,
   createPond, createRocks, createRoundTree, createShrub, createSteppingStone, createStonePath,
   createWater, createYard,
 } from "./landscape.js";
@@ -51,6 +57,34 @@ export const COMPONENT_GROUPS = [
     ],
   },
   {
+    label: "Pusaka & Hiasan",
+    items: [
+      { id: "keris", label: "Keris tersarung", create: createKeris },
+      { id: "keris-luk", label: "Keris luk 13 (dihunus)", create: createKerisLuk },
+      { id: "blawong", label: "Blawong dengan keris", create: createBlawong },
+      { id: "ploncon", label: "Ploncon tombak", create: createPloncon },
+      { id: "lukisan-pemandangan", label: "Lukisan Abdullah Suriosubroto", create: createMooiIndiePainting },
+      { id: "lukisan-raden-saleh", label: "Lukisan Raden Saleh", create: createRadenSalehPainting },
+      { id: "lukisan-wayang", label: "Lukisan wayang beber", create: createWayangPainting },
+      { id: "foto-pria", label: "Foto leluhur (pria)", create: () => createSepiaPortrait("pria") },
+      { id: "foto-wanita", label: "Foto leluhur (wanita)", create: () => createSepiaPortrait("wanita") },
+      { id: "foto-keluarga", label: "Foto keluarga", create: () => createSepiaPortrait("keluarga") },
+      { id: "jam-bandul", label: "Jam dinding bandul", create: createWallClock },
+      { id: "pangilon", label: "Pangilon (cermin)", create: createPangilon },
+      { id: "amben", label: "Amben dan kinangan", create: createAmben },
+      { id: "kinangan", label: "Kinangan", create: createKinangan },
+      { id: "gawangan", label: "Gawangan batik", create: createGawangan },
+      { id: "guci", label: "Guci biru-putih", create: createGuci },
+      { id: "konsol", label: "Meja konsol", create: createConsoleTable },
+      { id: "klasa", label: "Klasa (tikar pandan)", create: createKlasa },
+      { id: "peti", label: "Peti kayu", create: createPeti },
+      { id: "sesaji", label: "Bokor dan pedupaan", create: createSesaji },
+      { id: "tebeng", label: "Tebeng lung-lungan", create: createTebeng },
+      { id: "robyong", label: "Lampu robyong", create: createRobyong },
+      { id: "teplok", label: "Lampu teplok", create: createTeplok },
+    ],
+  },
+  {
     label: "Halaman",
     items: [
       { id: "rumput", label: "Rumput", create: createGrass },
@@ -62,13 +96,13 @@ export const COMPONENT_GROUPS = [
       { id: "batu-pijakan", label: "Batu pijakan", create: createSteppingStone },
       { id: "jalan-setapak", label: "Jalan setapak", create: createStonePath },
       { id: "semak", label: "Semak", create: createShrub },
-      { id: "bunga", label: "Bunga taman", create: createFlowers },
+      ...FLOWER_COMPONENTS,
       { id: "teratai", label: "Teratai", create: createLotus },
       { id: "kolam", label: "Kolam teratai", create: createPond },
       { id: "tanah", label: "Tanah dasar", create: createGround },
       { id: "halaman", label: "Permukaan halaman", create: createYard },
-      { id: "pagar", label: "Segmen pagar batu", create: createFenceSegment },
-      { id: "gapura", label: "Gapura candi bentar", create: createGate },
+      { id: "pagar", label: "Segmen pagar bata", create: createFenceSegment },
+      { id: "gapura", label: "Gapura paduraksa", create: createGate },
       { id: "sumur", label: "Sumur", create: createWell },
     ],
   },

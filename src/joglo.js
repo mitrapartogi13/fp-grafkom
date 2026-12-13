@@ -1,10 +1,12 @@
 // Tata ruang dari sumbu +z (depan): pendopo, pringgitan, dalem, lalu senthong.
 import * as THREE from "three";
-import { MAT, box, cyl, beam, ring, place } from "./lib.js";
+import { MAT, box, cyl, ball, beam, ring, place, tag } from "./lib.js";
+import { createCarvedSkin, createCarvedUmpak } from "./carving.js";
 import {
-  createBed, createBench, createCupboard, createDiningSet, createGamelan,
+  createBed, createCupboard, createDiningSet, createGamelan,
   createKelir, createLesehan, createStatue,
 } from "./furniture.js";
+import { createPeti, furnishDalem } from "./interior.js";
 
 export const FLOOR_Y = 0.6;
 export const PENDOPO_Z = 8;
@@ -21,7 +23,7 @@ const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const lerp = THREE.MathUtils.lerp;
 
 // b = alas (bx, bz, by), t = puncak (tx, tz, ty). tz ~ 0 menghasilkan bubungan.
-function frustumGeometry({ bx, bz, by, tx, tz, ty }) {
+export function frustumGeometry({ bx, bz, by, tx, tz, ty }) {
   const B = [[-bx, by, bz], [bx, by, bz], [bx, by, -bz], [-bx, by, -bz]];
   const T = [[-tx, ty, tz], [tx, ty, tz], [tx, ty, -tz], [-tx, ty, -tz]];
   const pos = [];
@@ -79,6 +81,7 @@ export function createRoof(dimensions = PENDOPO_FRAME) {
   const { gx = 2, gz = 2 } = dimensions;
   const g = new THREE.Group();
   const top = { bx: gx + 1.6, bz: gz + 1.6, by: 4.45 - EAVE_HEIGHT, tx: gx - 0.6, tz: 0.02, ty: 8.2 - EAVE_HEIGHT };
+  tag(g, "atap-joglo");
   roofTier(g, lowerTier(dimensions));
   roofTier(g, top);
   box(g, 2 * top.tx + 0.5, 0.18, 0.26, MAT.roofDark, 0, top.ty + 0.06, 0);
@@ -86,17 +89,20 @@ export function createRoof(dimensions = PENDOPO_FRAME) {
   return g;
 }
 
-export function createPillar(height = GURU_HEIGHT, width = 0.34, mat = MAT.wood) {
-  const g = new THREE.Group();
-  const umpak = cyl(g, 0.22, 0.32, 0.35, MAT.umpak, 0, 0.175, 0, 4, { solid: true });
-  umpak.rotation.y = Math.PI / 4;
+export function createPillar(height = GURU_HEIGHT, width = 0.34, mat = MAT.wood, info = "soko-guru") {
+  const g = tag(new THREE.Group(), info);
+  g.add(tag(createCarvedUmpak(), "umpak"));
   const h = height - 0.35;
   box(g, width, h, width, mat, 0, 0.35 + h / 2, 0, { solid: true });
+  // ukiran menutup seluruh batang: ujung atas, tengah, ujung bawah menyambung
+  const skin = createCarvedSkin(width, h, mat);
+  skin.position.y = 0.35 + h / 2;
+  g.add(skin);
   return g;
 }
 
 export function createTumpangSari(gx = 2, gz = 2) {
-  const g = new THREE.Group();
+  const g = tag(new THREE.Group(), "tumpang-sari");
   for (let i = 0; i < 5; i++) {
     ring(g, gx + i * 0.18, gz + i * 0.18, 0.22, 0.16, 0.08 + i * 0.16, i % 2 ? MAT.woodDark : MAT.wood);
   }
@@ -112,7 +118,7 @@ function outerPillarHeight(dimensions) {
 }
 
 export function createOuterPillar(dimensions = PENDOPO_FRAME) {
-  return createPillar(outerPillarHeight(dimensions), 0.26, MAT.woodLight);
+  return createPillar(outerPillarHeight(dimensions), 0.26, MAT.woodLight, "soko-pengarak");
 }
 
 // hx, hz adalah setengah jarak antara tiang luar. gx, gz untuk soko guru.
@@ -173,6 +179,7 @@ export function createDoor(width = ENTRY_WIDTH, h = ENTRY_HEIGHT, open = false) 
     box(hinge, 0.05, 0.12, 0.12, MAT.brass, -s * (w - 0.12), h * 0.5, 0, { cast: false });
   }
   // Setiap mesh menunjuk ke pintunya agar bisa dipilih lewat raycast (tombol E).
+  tag(g, "pintu");
   g.userData.open = open;
   g.traverse((o) => {
     if (o.isMesh) o.userData.door = g;
@@ -212,14 +219,14 @@ function createWall({ L, H, T = 0.14, mat, openings = [], panels = false }) {
 
 
 export function createDalemWall() {
-  return createWall({
+  return tag(createWall({
     L: 2 * DALEM_FRAME.hx, H: outerPillarHeight(DALEM_FRAME), mat: MAT.gebyok, panels: true,
     openings: [
       { x0: -ENTRY_WIDTH / 2, x1: ENTRY_WIDTH / 2, y0: 0, y1: ENTRY_HEIGHT },
       { x0: -4.6, x1: -3.2, y0: 1.0, y1: 2.1, bars: 5 },
       { x0: 3.2, x1: 4.6, y0: 1.0, y1: 2.1, bars: 5 },
     ],
-  });
+  }), "gebyok");
 }
 
 export function createDalemBackWall(height = outerPillarHeight(DALEM_FRAME)) {
@@ -234,7 +241,7 @@ export function createDalemSideWall(height = outerPillarHeight(DALEM_FRAME)) {
 }
 
 export function createSenthongPartition() {
-  const group = new THREE.Group();
+  const group = tag(new THREE.Group(), "senthong");
   const wall = { H: 2.9, T: 0.12, mat: MAT.gebyok };
   group.add(createWall({
     ...wall, L: 2 * DALEM_FRAME.hx, panels: true,
@@ -250,10 +257,43 @@ export function createSenthongPartition() {
   return group;
 }
 
+// Langse: tirai beludru di pintu senthong tengah, disibak dan diikat tali berumbai.
 export function createSenthongCurtains() {
-  const group = new THREE.Group();
+  const group = tag(new THREE.Group(), "langse");
+  const top = 2.2;
+  const tie = 1.05;
+  const z = 0.08;
+  const rod = cyl(group, 0.018, 0.018, 1.8, MAT.gold, 0, top + 0.12, z, 8, { cast: false });
+  rod.rotation.z = Math.PI / 2;
+  for (const s of [-1, 1]) ball(group, 0.035, MAT.gold, s * 0.92, top + 0.12, z, { detail: 1, cast: false });
+  // lambrekin (kain atas) bertepi kerang dan pita emas
+  box(group, 1.76, 0.22, 0.03, MAT.velvet, 0, top + 0.03, z + 0.03);
+  box(group, 1.76, 0.025, 0.035, MAT.gold, 0, top + 0.13, z + 0.03, { cast: false });
+  for (let i = 0; i < 7; i++) {
+    const x = -0.75 + i * 0.25;
+    const scallop = cyl(group, 0.125, 0.125, 0.03, MAT.velvet, x, top - 0.08, z + 0.03, 14, { cast: false });
+    scallop.rotation.x = Math.PI / 2;
+    ball(group, 0.018, MAT.gold, x, top - 0.21, z + 0.04, { cast: false });
+  }
+  // dua sisi tirai: lipatan-lipatan (silinder pipih) menyempit di tali pengikat
+  const fold = (a, b) => {
+    const d = new THREE.Vector3().subVectors(b, a);
+    const m = cyl(group, 0.04, 0.04, d.length(), MAT.velvet, (a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2, 8, { cast: false });
+    m.scale.z = 0.55;
+    m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
+  };
   for (const s of [-1, 1]) {
-    box(group, 0.4, 2.3, 0.04, MAT.cloth, s * 0.6, 1.15, 0, { cast: false });
+    for (let i = 0; i < 5; i++) {
+      const topP = new THREE.Vector3(s * (0.42 + i * 0.09), top, z);
+      const tieP = new THREE.Vector3(s * (0.8 + i * 0.015), tie, z + 0.02);
+      const foot = new THREE.Vector3(s * (0.7 + i * 0.06), 0.02, z + (i % 2) * 0.03);
+      fold(topP, tieP);
+      fold(tieP, foot);
+    }
+    const band = cyl(group, 0.075, 0.075, 0.04, MAT.gold, s * 0.83, tie, z + 0.02, 12, { cast: false });
+    band.scale.z = 0.6;
+    ball(group, 0.03, MAT.gold, s * 0.78, tie - 0.03, z + 0.07, { detail: 1, cast: false });
+    cyl(group, 0.012, 0.035, 0.14, MAT.gold, s * 0.78, tie - 0.13, z + 0.07, 8, { cast: false }); // rumbai
   }
   return group;
 }
@@ -265,13 +305,14 @@ export function createRoofGutter() {
 }
 
 export function createLamp(len = 1.2) {
-  const g = new THREE.Group();
+  const g = tag(new THREE.Group(), "lampu");
   cyl(g, 0.015, 0.015, len, MAT.black, 0, -len / 2, 0, 4, { cast: false });
   const y = -len;
   cyl(g, 0.1, 0.22, 0.12, MAT.brass, 0, y - 0.06, 0, 8);
-  cyl(g, 0.16, 0.16, 0.32, MAT.bulb, 0, y - 0.28, 0, 8, { cast: false });
+  g.userData.bulb = cyl(g, 0.16, 0.16, 0.32, MAT.bulb, 0, y - 0.28, 0, 8, { cast: false });
   cyl(g, 0.2, 0.08, 0.08, MAT.brass, 0, y - 0.48, 0, 8);
-  place(g, new THREE.PointLight(0xffc977, 0, 16, 2), 0, y - 0.3);
+  g.userData.light = place(g, new THREE.PointLight(0xffc977, 0, 16, 2), 0, y - 0.3);
+  g.userData.off = false;
   return g;
 }
 
@@ -297,13 +338,16 @@ function steps(g, x, z, axis, sign, width) {
 
 
 export function createFoundation() {
-  const g = new THREE.Group();
+  const g = tag(new THREE.Group(), "bebatur");
   platform(g, -6.6, 6.6, 1.4, 14.6);
   platform(g, -7.4, 7.4, -11.9, 1.4);
   steps(g, 0, 14.6, "z", 1, 4);
   steps(g, 7.4, 0.2, "x", 1, 2);
   return g;
 }
+
+// Benda yang bisa dinyalakan/dimatikan (punya userData.light dan userData.bulb).
+export const LAMP_IDS = ["lampu", "robyong", "teplok"];
 
 export function buildJoglo() {
   const group = new THREE.Group();
@@ -313,13 +357,15 @@ export function buildJoglo() {
 
   const pendopo = place(group, new THREE.Group(), 0, 0, PENDOPO_Z);
   pendopo.name = "pendopo";
+  tag(pendopo, "pendopo");
   const pi = buildFrame(pendopo, PENDOPO_FRAME);
-  place(pendopo, createGamelan(), -3.5, F);
+  const gamelan = place(pendopo, createGamelan(), -3.5, F);
   place(pendopo, createLesehan(), 3.4, F);
   place(pendopo, createLamp(), 0, pi.guruTop + 0.85);
 
   const dalem = place(group, new THREE.Group(), 0, 0, DALEM_Z);
   dalem.name = "dalem";
+  tag(dalem, "dalem");
   const { hx, hz } = DALEM_FRAME;
   const di = buildFrame(dalem, DALEM_FRAME);
   const H = di.pengarakTop - F;
@@ -333,36 +379,41 @@ export function buildJoglo() {
   }
 
   place(dalem, createDiningSet(), 0, F, 0.6);
-  place(dalem, createCupboard(), -5.9, F, 1.2, Math.PI / 2);
-  place(dalem, createBench(), 5.85, F, 1.2, Math.PI / 2);
-  place(dalem, createLamp(), 0, di.guruTop + 0.85);
+  tag(place(dalem, createCupboard(), -5.9, F, 1.2, Math.PI / 2), "lemari");
 
   const sz = -hz + SENTHONG_DEPTH;
   place(dalem, createSenthongPartition(), 0, F, sz);
   place(dalem, createSenthongCurtains(), 0, F, sz + 0.1);
   box(dalem, 2 * hx, 0.12, 0.12, MAT.woodDark, 0, F + 2.96, -3.7);
-  place(dalem, createBed(1.8, 1.3, true), 0, F, -4.15); // senthong tengah (krobongan)
+  tag(place(dalem, createBed(1.8, 1.3, true), 0, F, -4.15), "krobongan"); // senthong tengah
   place(dalem, createBed(), -4.35, F, -4.2); // senthong kiwa
-  place(dalem, createCupboard(), 4.0, F, -4.65); // senthong tengen
-  box(dalem, 0.9, 0.5, 0.5, MAT.wood, 5.6, F + 0.25, -4.4);
-  place(dalem, createStatue(), -0.95, F, sz + 0.5);
-  place(dalem, createStatue(MAT.mat), 0.95, F, sz + 0.5);
+  tag(place(dalem, createCupboard(), 4.0, F, -4.65), "lemari"); // senthong tengen
+  place(dalem, createPeti(), 5.6, F, -4.4);
+  // loro blonyo: pengantin pria di kanan pengantin wanita (dilihat dari patung)
+  place(dalem, createStatue(MAT.cloth, false), -0.95, F + 0.012, sz + 0.5);
+  place(dalem, createStatue(MAT.velvetGreen, true), 0.95, F + 0.012, sz + 0.5);
+  const interior = furnishDalem(dalem, { F, partitionZ: sz, frontZ: hz, sideX: hx, guruTop: di.guruTop });
   place(dalem, createLamp(0.35), 0, F + 2.9, -3.7);
 
   place(group, createRoofGutter(), 0, F + 2.62, 0.75);
-  place(group, createKelir(), -6.0, F, 0.25, Math.PI / 2);
+  const kelir = place(group, createKelir(), -6.0, F, 0.42, Math.PI / 2);
   place(group, createLamp(0.3), -3.0, F + 2.59, 0.75);
 
-  const lights = [];
+  // Lampu gantung rumah (blencong wayang diatur terpisah oleh interactions.js).
+  const lamps = [];
   group.traverse((object) => {
-    if (object.isPointLight) lights.push(object);
+    if (LAMP_IDS.includes(object.userData.info)) lamps.push(object);
   });
+  const lights = lamps.map((l) => l.userData.light);
 
   const doors = [door];
   return {
     group,
     lights,
+    lamps,
     doors,
+    gamelan,
+    kelir,
     // Buka/tutup satu pintu; mengembalikan status barunya (true = terbuka).
     toggleDoor(d) {
       d.userData.open = !d.userData.open;
@@ -375,6 +426,7 @@ export function buildJoglo() {
       return open;
     },
     update(dt) {
+      interior.update(dt);
       const k = Math.min(1, dt * 3);
       for (const d of doors) {
         for (const hinge of d.children) {

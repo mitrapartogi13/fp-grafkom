@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { woodTexture, roofTexture, applyWoodUV, rng } from "./textures.js";
+import { woodTexture, roofTexture, turfTexture, brickTexture, applyWoodUV, applyBrickUV, rng } from "./textures.js";
 
 export { rng };
 
@@ -33,12 +33,19 @@ export const MAT = {
   black: lambert(0x2a2622),
   skin: lambert(0xc99a66),
   bulb: new THREE.MeshBasicMaterial({ color: 0xffe7a3 }),
-  grass: lambert(0x6aa443),
+  bulbOff: lambert(0x5a5246),
+  flame: new THREE.MeshBasicMaterial({ color: 0xffa640 }),
+  puppet: lambert(0x3a2414, { side: THREE.DoubleSide }),
+  grass: lambert(0x658749, { map: turfTexture() }),
   yard: lambert(0xcdb88d),
   banana: lambert(0x9bb35a),
   stone: lambert(0x9d9a90),
   stoneDark: lambert(0x75736b),
   brick: lambert(0xa4553a),
+  // bata bertekstur; UV diatur box() lewat applyBrickUV
+  brickWall: lambert(0xffffff, { map: brickTexture() }),
+  sandstone: lambert(0xd9c296),
+  terracotta: lambert(0x9c4a2e),
   trunk: lambert(0x5d4027),
   palm: lambert(0x8a7458),
   leaf: lambert(0x3f8030, { flatShading: true }),
@@ -47,8 +54,17 @@ export const MAT = {
   water: lambert(0x4f8fb5),
   lotus: lambert(0xe58fb0),
   // warna per-instance (InstancedMesh) dikalikan dengan putih
-  instance: lambert(0xffffff),
   instanceFlat: lambert(0xffffff, { flatShading: true }),
+  // interior dalem
+  velvet: lambert(0x6a1420),
+  velvetGreen: lambert(0x1f4a32),
+  gold: new THREE.MeshPhongMaterial({ color: 0xd8ad45, specular: 0x8a6a20, shininess: 60 }),
+  silver: new THREE.MeshPhongMaterial({ color: 0xb9b6ae, specular: 0x777777, shininess: 70 }),
+  ebony: lambert(0x2b1a10),
+  ivory: lambert(0xeadcb8),
+  milkGlass: lambert(0xf3eee2, { transparent: true, opacity: 0.92, side: THREE.DoubleSide }),
+  glass: new THREE.MeshPhongMaterial({ color: 0xdfeee8, specular: 0xffffff, shininess: 90, transparent: true, opacity: 0.28, depthWrite: false, side: THREE.DoubleSide }),
+  mirror: new THREE.MeshPhongMaterial({ color: 0x9fb0b6, specular: 0xffffff, shininess: 120 }),
 };
 
 function finish(mesh, parent, x, y, z, opt) {
@@ -58,6 +74,13 @@ function finish(mesh, parent, x, y, z, opt) {
   if (opt.solid) mesh.userData.solid = true;
   parent.add(mesh);
   return mesh;
+}
+
+// Penanda benda edukatif: id merujuk ke ENTRIES di edu-content.js. Raycast
+// mencari penanda terdekat dari mesh yang terkena ke atas (induknya).
+export function tag(object, id) {
+  object.userData.info = id;
+  return object;
 }
 
 export function place(parent, object, x = 0, y = 0, z = 0, rotY = 0) {
@@ -70,6 +93,7 @@ export function place(parent, object, x = 0, y = 0, z = 0, rotY = 0) {
 export function box(parent, w, h, d, mat, x = 0, y = 0, z = 0, opt = {}) {
   const geo = new THREE.BoxGeometry(w, h, d);
   if (mat.userData?.woodUV) applyWoodUV(geo, mat.userData.woodUV);
+  if (mat === MAT.brickWall) applyBrickUV(geo, x, y, z);
   return finish(new THREE.Mesh(geo, mat), parent, x, y, z, opt);
 }
 
