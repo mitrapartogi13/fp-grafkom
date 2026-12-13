@@ -1,11 +1,12 @@
 // Tata ruang dari sumbu +z (depan): pendopo, pringgitan, dalem, lalu senthong.
 import * as THREE from "three";
-import { MAT, box, cyl, beam, ring, place, tag } from "./lib.js";
+import { MAT, box, cyl, ball, beam, ring, place, tag } from "./lib.js";
 import { createCarvedSkin, createCarvedUmpak } from "./carving.js";
 import {
-  createBed, createBench, createCupboard, createDiningSet, createGamelan,
+  createBed, createCupboard, createDiningSet, createGamelan,
   createKelir, createLesehan, createStatue,
 } from "./furniture.js";
+import { createPeti, furnishDalem } from "./interior.js";
 
 export const FLOOR_Y = 0.6;
 export const PENDOPO_Z = 8;
@@ -256,10 +257,43 @@ export function createSenthongPartition() {
   return group;
 }
 
+// Langse: tirai beludru di pintu senthong tengah, disibak dan diikat tali berumbai.
 export function createSenthongCurtains() {
-  const group = new THREE.Group();
+  const group = tag(new THREE.Group(), "langse");
+  const top = 2.2;
+  const tie = 1.05;
+  const z = 0.08;
+  const rod = cyl(group, 0.018, 0.018, 1.8, MAT.gold, 0, top + 0.12, z, 8, { cast: false });
+  rod.rotation.z = Math.PI / 2;
+  for (const s of [-1, 1]) ball(group, 0.035, MAT.gold, s * 0.92, top + 0.12, z, { detail: 1, cast: false });
+  // lambrekin (kain atas) bertepi kerang dan pita emas
+  box(group, 1.76, 0.22, 0.03, MAT.velvet, 0, top + 0.03, z + 0.03);
+  box(group, 1.76, 0.025, 0.035, MAT.gold, 0, top + 0.13, z + 0.03, { cast: false });
+  for (let i = 0; i < 7; i++) {
+    const x = -0.75 + i * 0.25;
+    const scallop = cyl(group, 0.125, 0.125, 0.03, MAT.velvet, x, top - 0.08, z + 0.03, 14, { cast: false });
+    scallop.rotation.x = Math.PI / 2;
+    ball(group, 0.018, MAT.gold, x, top - 0.21, z + 0.04, { cast: false });
+  }
+  // dua sisi tirai: lipatan-lipatan (silinder pipih) menyempit di tali pengikat
+  const fold = (a, b) => {
+    const d = new THREE.Vector3().subVectors(b, a);
+    const m = cyl(group, 0.04, 0.04, d.length(), MAT.velvet, (a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2, 8, { cast: false });
+    m.scale.z = 0.55;
+    m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
+  };
   for (const s of [-1, 1]) {
-    box(group, 0.4, 2.3, 0.04, MAT.cloth, s * 0.6, 1.15, 0, { cast: false });
+    for (let i = 0; i < 5; i++) {
+      const topP = new THREE.Vector3(s * (0.42 + i * 0.09), top, z);
+      const tieP = new THREE.Vector3(s * (0.8 + i * 0.015), tie, z + 0.02);
+      const foot = new THREE.Vector3(s * (0.7 + i * 0.06), 0.02, z + (i % 2) * 0.03);
+      fold(topP, tieP);
+      fold(tieP, foot);
+    }
+    const band = cyl(group, 0.075, 0.075, 0.04, MAT.gold, s * 0.83, tie, z + 0.02, 12, { cast: false });
+    band.scale.z = 0.6;
+    ball(group, 0.03, MAT.gold, s * 0.78, tie - 0.03, z + 0.07, { detail: 1, cast: false });
+    cyl(group, 0.012, 0.035, 0.14, MAT.gold, s * 0.78, tie - 0.13, z + 0.07, 8, { cast: false }); // rumbai
   }
   return group;
 }
@@ -312,6 +346,9 @@ export function createFoundation() {
   return g;
 }
 
+// Benda yang bisa dinyalakan/dimatikan (punya userData.light dan userData.bulb).
+export const LAMP_IDS = ["lampu", "robyong", "teplok"];
+
 export function buildJoglo() {
   const group = new THREE.Group();
   group.name = "joglo";
@@ -342,9 +379,7 @@ export function buildJoglo() {
   }
 
   place(dalem, createDiningSet(), 0, F, 0.6);
-  place(dalem, createCupboard(), -5.9, F, 1.2, Math.PI / 2);
-  place(dalem, createBench(), 5.85, F, 1.2, Math.PI / 2);
-  place(dalem, createLamp(), 0, di.guruTop + 0.85);
+  tag(place(dalem, createCupboard(), -5.9, F, 1.2, Math.PI / 2), "lemari");
 
   const sz = -hz + SENTHONG_DEPTH;
   place(dalem, createSenthongPartition(), 0, F, sz);
@@ -352,20 +387,22 @@ export function buildJoglo() {
   box(dalem, 2 * hx, 0.12, 0.12, MAT.woodDark, 0, F + 2.96, -3.7);
   tag(place(dalem, createBed(1.8, 1.3, true), 0, F, -4.15), "krobongan"); // senthong tengah
   place(dalem, createBed(), -4.35, F, -4.2); // senthong kiwa
-  place(dalem, createCupboard(), 4.0, F, -4.65); // senthong tengen
-  box(dalem, 0.9, 0.5, 0.5, MAT.wood, 5.6, F + 0.25, -4.4);
-  place(dalem, createStatue(), -0.95, F, sz + 0.5);
-  place(dalem, createStatue(MAT.mat), 0.95, F, sz + 0.5);
+  tag(place(dalem, createCupboard(), 4.0, F, -4.65), "lemari"); // senthong tengen
+  place(dalem, createPeti(), 5.6, F, -4.4);
+  // loro blonyo: pengantin pria di kanan pengantin wanita (dilihat dari patung)
+  place(dalem, createStatue(MAT.cloth, false), -0.95, F + 0.012, sz + 0.5);
+  place(dalem, createStatue(MAT.velvetGreen, true), 0.95, F + 0.012, sz + 0.5);
+  const interior = furnishDalem(dalem, { F, partitionZ: sz, frontZ: hz, sideX: hx, guruTop: di.guruTop });
   place(dalem, createLamp(0.35), 0, F + 2.9, -3.7);
 
   place(group, createRoofGutter(), 0, F + 2.62, 0.75);
-  const kelir = place(group, createKelir(), -6.0, F, 0.25, Math.PI / 2);
+  const kelir = place(group, createKelir(), -6.0, F, 0.42, Math.PI / 2);
   place(group, createLamp(0.3), -3.0, F + 2.59, 0.75);
 
   // Lampu gantung rumah (blencong wayang diatur terpisah oleh interactions.js).
   const lamps = [];
   group.traverse((object) => {
-    if (object.userData.info === "lampu") lamps.push(object);
+    if (LAMP_IDS.includes(object.userData.info)) lamps.push(object);
   });
   const lights = lamps.map((l) => l.userData.light);
 
@@ -389,6 +426,7 @@ export function buildJoglo() {
       return open;
     },
     update(dt) {
+      interior.update(dt);
       const k = Math.min(1, dt * 3);
       for (const d of doors) {
         for (const hinge of d.children) {
