@@ -77,7 +77,7 @@ Perubahan pada tiap komponen tersimpan selama tab masih terbuka. Pilih
 
 | File | Isi |
 |---|---|
-| `src/textures.js` | tekstur prosedural kayu, genteng, kulit pohon, dan daun, serta pemetaan UV kayu |
+| `src/textures.js` | tekstur prosedural kayu, papan dinding, genteng, kulit pohon, dan daun, serta pemetaan UV kayu dan planar |
 | `src/lib.js` | material, fungsi bantu `box`, `cyl`, `beam`, `ring` |
 | `src/joglo.js` | perakitan rumah dan fungsi pembuat bebatur, tiang, atap, dinding, pintu, dan lampu |
 | `src/roof-tiles.js` | genteng 3D dan wuwung di atas atap rumah (diterjemahkan dari `blender/buat_genteng.py`) |
@@ -100,7 +100,7 @@ Perubahan pada tiap komponen tersimpan selama tab masih terbuka. Pilih
 - **Geometri dasar:** Box, Cylinder (umpak = silinder 4 sisi), Cone, Icosahedron, Dodecahedron, Plane, Circle.
 - **Geometri kustom:** atap limas terpotong dibuat langsung dari `BufferGeometry` (vertex + normal).
 - **Transformasi dan hierarki:** `Group` untuk pendopo, dalem, perabot, dan tiap pohon. Pintu berputar pada engselnya (pivot).
-- **Tekstur dan pemetaan UV:** tekstur kayu dan genteng digambar sendiri di `<canvas>` (tanpa aset luar). UV balok kayu dihitung ulang dari ukuran dunia agar serat mengikuti sumbu terpanjang balok. UV atap dihitung per bidang miring (u = searah tepi atap, v = searah kemiringan) agar baris genteng sejajar cucuran.
+- **Tekstur dan pemetaan UV:** tekstur kayu, papan dinding, dan genteng digambar sendiri di `<canvas>` (tanpa aset luar). UV balok kayu dihitung ulang dari ukuran dunia agar serat mengikuti sumbu terpanjang balok; UV silinder kayu mengikuti keliling dan tingginya. Papan dinding memakai UV planar dari posisi kotak, sehingga papan di atas dan di bawah jendela tetap segaris. UV atap dihitung per bidang miring (u = searah tepi atap, v = searah kemiringan) agar baris genteng sejajar cucuran.
 - **Instancing:** 14.000 rumpun rumput, batu, bunga, serta daun pohon dan semak memakai `InstancedMesh` dengan warna per instance.
 - **Genteng 3D:** sekitar 7.300 genteng dan 312 wuwung dipasang dengan `InstancedMesh` (dua draw call per tingkat atap). Bentuk satu genteng diambil dari mesh di `blender/joglo3-atap_dalam.blend`, dan penempatannya dihitung per bidang miring atap dengan basis (tepi atap, arah kemiringan, normal). Genteng tidak memberi bayangan dan diabaikan raycast; keduanya ditangani bidang atap di bawahnya agar tetap ringan.
 - **Rumput:** bidang daun transparan disusun menyilang dan miring agar terlihat dari atas. Shader memberi gradasi dari pangkal gelap ke ujung terang dan menggerakkan daun dengan angin. Petak yang jauh memakai geometri rumpun yang lebih sederhana. Teknik ini diadaptasi dari [How to Make The Fluffiest Grass With Three.js](https://tympanus.net/codrops/2025/02/04/how-to-make-the-fluffiest-grass-with-three-js/).

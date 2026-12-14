@@ -27,49 +27,251 @@ export function toTexture(canvas) {
   return tex;
 }
 
+// Garis serat bergelombang di sekitar x0, dibelokkan oleh mata kayu (knots).
+// Frekuensi gelombang kelipatan tinggi canvas agar tetap tileable; garis digambar
+// juga di x0 - W dan x0 + W supaya sambungan kiri-kanan mulus.
+function grainLine(g, x0, W, H, rand, knots) {
+  const amp = 1 + rand() * 4;
+  const k = 1 + Math.floor(rand() * 3);
+  const amp2 = rand() * 2;
+  const phase = rand() * Math.PI * 2;
+  for (const dx of [-W, 0, W]) {
+    g.beginPath();
+    for (let y = 0; y <= H; y += 4) {
+      let x = x0 + dx
+        + Math.sin((y / H) * Math.PI * 2 * k + phase) * amp
+        + Math.sin((y / H) * Math.PI * 2 * (k + 3) + phase * 2) * amp2;
+      for (const kn of knots) {
+        const ddx = x - kn.x;
+        const ddy = y - kn.y;
+        const fall = Math.exp(-(ddy * ddy) / (2 * kn.ry * kn.ry) - (ddx * ddx) / (2 * kn.rx * kn.rx * 4));
+        x += Math.sign(ddx || 1) * kn.rx * 1.6 * fall;
+      }
+      if (y === 0) g.moveTo(x, y);
+      else g.lineTo(x, y);
+    }
+    g.stroke();
+  }
+}
+
+function drawKnot(g, kn) {
+  for (let r = 1; r <= 5; r++) {
+    g.strokeStyle = `rgba(55,55,55,${0.5 - r * 0.07})`;
+    g.lineWidth = 1.4;
+    g.beginPath();
+    g.ellipse(kn.x, kn.y, kn.rx * r * 0.28, kn.ry * r * 0.22, 0, 0, Math.PI * 2);
+    g.stroke();
+  }
+  g.fillStyle = "rgba(45,45,45,0.55)";
+  g.beginPath();
+  g.ellipse(kn.x, kn.y, kn.rx * 0.22, kn.ry * 0.16, 0, 0, Math.PI * 2);
+  g.fill();
+}
+
 // Serat kayu memanjang searah sumbu v (vertikal di canvas). Dapat diulang (tileable).
+// Abu-abu, dikalikan warna material, jadi satu tekstur dipakai semua jenis kayu.
 export function woodTexture() {
   const W = 256;
   const H = 512;
   const [c, g] = makeCanvas(W, H);
   const rand = rng(11);
-  g.fillStyle = "#f4f4f4";
+  g.fillStyle = "#f2f2f2";
   g.fillRect(0, 0, W, H);
 
-  // serat: garis bergelombang; frekuensi kelipatan tinggi canvas agar tetap tileable
-  for (let i = 0; i < 70; i++) {
-    const x0 = rand() * W;
-    const amp = 0.8 + rand() * 3;
-    const k = 1 + Math.floor(rand() * 3);
-    const phase = rand() * Math.PI * 2;
-    const v = 70 + Math.floor(rand() * 90);
-    g.strokeStyle = `rgba(${v},${v},${v},${0.06 + rand() * 0.16})`;
-    g.lineWidth = 0.8 + rand() * 3;
+  // pita lebar terang-gelap (kayu awal / kayu akhir)
+  for (let i = 0; i < 9; i++) {
+    const x = rand() * W;
+    const w = 8 + rand() * 30;
+    const dark = rand() < 0.6;
+    const a = 0.05 + rand() * 0.1;
     for (const dx of [-W, 0, W]) {
+      const grad = g.createLinearGradient(x + dx - w, 0, x + dx + w, 0);
+      const col = dark ? `rgba(60,60,60,${a})` : `rgba(255,255,255,${a * 1.5})`;
+      grad.addColorStop(0, "rgba(128,128,128,0)");
+      grad.addColorStop(0.5, col);
+      grad.addColorStop(1, "rgba(128,128,128,0)");
+      g.fillStyle = grad;
+      g.fillRect(x + dx - w, 0, 2 * w, H);
+    }
+  }
+
+  const knots = [];
+  for (let i = 0; i < 2; i++) {
+    knots.push({ x: 40 + rand() * (W - 80), y: 60 + rand() * (H - 120), rx: 6 + rand() * 6, ry: 14 + rand() * 10 });
+  }
+  // serat
+  for (let i = 0; i < 95; i++) {
+    const v = 55 + Math.floor(rand() * 70);
+    g.strokeStyle = `rgba(${v},${v},${v},${0.14 + rand() * 0.3})`;
+    g.lineWidth = 0.6 + rand() * 2.4;
+    grainLine(g, rand() * W, W, H, rand, knots);
+  }
+  for (const kn of knots) drawKnot(g, kn);
+  // pori: goresan pendek searah serat
+  for (let i = 0; i < 3500; i++) {
+    const v = rand() < 0.35 ? 255 : 70;
+    g.fillStyle = `rgba(${v},${v},${v},${v > 128 ? 0.08 : 0.12})`;
+    g.fillRect(rand() * W, rand() * H, 0.7 + rand() * 1.3, 2 + rand() * 7);
+  }
+  return toTexture(c);
+}
+
+// Papan kayu vertikal untuk dinding (dari blender/kayu_dinding.py): papan selebar
+// PLANK.width dengan celah gelap dan terang-gelap acak per papan. Tiap papan
+// mendapat satu dari tiga corak serat: lurus, spiral (pusaran memanjang dengan
+// serat yang membelok di sekitarnya), atau saling mengunci (pita serat yang miring
+// berlawanan arah sehingga membentuk zig-zag).
+// 1 ulangan tekstur = PLANK_TILE (meter); dipetakan oleh applyPlanarUV.
+const PLANK = { width: 0.2, count: 12 };
+export const PLANK_TILE = { u: PLANK.width * PLANK.count, v: 3.2 };
+const PLANK_GRAIN = ["lurus", "spiral", "mengunci", "lurus", "mengunci", "spiral", "lurus", "spiral", "mengunci", "lurus", "spiral", "mengunci"];
+
+// Serat lurus, sedikit bergelombang dan membelok di sekitar mata kayu.
+function straightGrain(g, x, pw, W, H, rand, stroke, knots, n = 22) {
+  for (let i = 0; i < n; i++) {
+    g.strokeStyle = stroke(0.25 + rand() * 0.45);
+    g.lineWidth = 0.6 + rand() * 2;
+    grainLine(g, x + rand() * pw, W, H, rand, knots);
+  }
+}
+
+// Pusaran: spiral Archimedes yang diregangkan searah papan. Serat di luarnya
+// dibelokkan memutari pusaran (dipakai sebagai "mata kayu" besar).
+function spiralGrain(g, x, pw, W, H, rand, stroke) {
+  const swirls = [];
+  const n = rand() < 0.4 ? 2 : 1;
+  for (let i = 0; i < n; i++) {
+    const R = pw * (0.28 + rand() * 0.14);
+    const stretch = 3 + rand() * 3;
+    const cy = H * ((i + 0.25 + rand() * 0.5) / n);
+    const top = R * stretch;
+    swirls.push({
+      x: x + pw * (0.35 + rand() * 0.3),
+      y: THREE.MathUtils.clamp(cy, top + 10, H - top - 10),
+      R, stretch, turns: 5 + Math.floor(rand() * 3), dir: rand() < 0.5 ? 1 : -1,
+    });
+  }
+  const knots = swirls.map((s) => ({ x: s.x, y: s.y, rx: s.R * 0.9, ry: s.R * s.stretch * 0.9 }));
+  straightGrain(g, x, pw, W, H, rand, stroke, knots, 18);
+  for (const s of swirls) {
+    for (const [alpha, width, shift] of [[0.5, 1.3, 0], [0.25, 0.8, Math.PI]]) {
+      g.strokeStyle = stroke(alpha);
+      g.lineWidth = width;
       g.beginPath();
-      for (let y = 0; y <= H; y += 8) {
-        const x = x0 + dx + Math.sin((y / H) * Math.PI * 2 * k + phase) * amp;
-        if (y === 0) g.moveTo(x, y);
-        else g.lineTo(x, y);
+      const end = s.turns * Math.PI * 2;
+      for (let a = 0; a <= end; a += 0.12) {
+        const r = (s.R * a) / end;
+        const wob = 1 + 0.1 * Math.sin(3 * a + shift);
+        const px = s.x + r * Math.cos(s.dir * a + shift) * wob;
+        const py = s.y + r * Math.sin(s.dir * a + shift) * s.stretch;
+        if (a === 0) g.moveTo(px, py);
+        else g.lineTo(px, py);
       }
       g.stroke();
     }
+    g.fillStyle = stroke(0.55);
+    g.beginPath();
+    g.ellipse(s.x, s.y, s.R * 0.12, s.R * 0.12 * s.stretch, 0, 0, Math.PI * 2);
+    g.fill();
   }
-  for (let i = 0; i < 3; i++) {
-    const x = 30 + rand() * (W - 60);
-    const y = 40 + rand() * (H - 80);
-    for (let r = 3; r < 16; r += 3) {
-      g.strokeStyle = `rgba(90,90,90,${0.22 - r * 0.01})`;
-      g.lineWidth = 1.2;
-      g.beginPath();
-      g.ellipse(x, y, r * 0.6, r * 1.8, 0, 0, Math.PI * 2);
-      g.stroke();
+}
+
+// Saling mengunci: papan dibagi pita memanjang. Serat di tiap pita mengikuti
+// gelombang segitiga, dan fase pita yang bersebelahan berlawanan sehingga arah
+// miringnya bergantian (zig-zag) seperti serat kayu tropis yang saling mengunci.
+function interlockedGrain(g, x, pw, H, rand, stroke, shade) {
+  const bands = 3 + Math.floor(rand() * 2);
+  const bw = pw / bands;
+  const period = H / (3 + Math.floor(rand() * 3)); // kelipatan tinggi canvas agar tileable
+  const tri = (t) => 1 - 4 * Math.abs(((t % 1) + 1) % 1 - 0.5);
+  for (let b = 0; b < bands; b++) {
+    const bx = x + b * bw;
+    g.save();
+    g.beginPath();
+    g.rect(bx, 0, bw, H);
+    g.clip();
+    g.fillStyle = b % 2 ? shade(0.14) : "rgba(255,225,190,0.07)";
+    g.fillRect(bx, 0, bw, H);
+    const phase = b % 2 ? 0.5 : 0;
+    const amp = bw * (0.5 + rand() * 0.4);
+    for (let i = 0; i < 9; i++) {
+      const x0 = bx + rand() * bw;
+      g.strokeStyle = stroke(0.25 + rand() * 0.4);
+      g.lineWidth = 0.6 + rand() * 1.6;
+      for (const dx of [-bw, 0, bw]) {
+        g.beginPath();
+        for (let y = 0; y <= H; y += 4) {
+          const px = x0 + dx + amp * tri(y / period + phase) + Math.sin(y * 0.05 + i) * 0.6;
+          if (y === 0) g.moveTo(px, y);
+          else g.lineTo(px, y);
+        }
+        g.stroke();
+      }
     }
+    g.restore();
   }
-  for (let i = 0; i < 2500; i++) {
-    const v = rand() < 0.5 ? 255 : 90;
-    g.fillStyle = `rgba(${v},${v},${v},0.06)`;
-    g.fillRect(rand() * W, rand() * H, 1 + rand() * 2, 2 + rand() * 6);
+}
+
+export function plankTexture() {
+  const pw = 64;
+  const W = pw * PLANK.count;
+  const H = 1024;
+  const [c, g] = makeCanvas(W, H);
+  const rand = rng(31);
+  // warna sRGB dari material Blender (terang, gelap, celah dalam nilai linear)
+  const light = [149, 105, 69];
+  const dark = [93, 60, 36];
+  const gap = "rgb(39,25,16)";
+  for (let p = 0; p < PLANK.count; p++) {
+    const x = p * pw;
+    const k = 0.75 + rand() * 0.45;
+    const tone = (col, f = 1) => col.map((v) => Math.min(255, Math.round(v * k * f))).join(",");
+    const stroke = (a) => `rgba(${tone(dark, 0.8)},${a})`;
+    const shade = (a) => `rgba(${tone(dark, 0.6)},${a})`;
+    g.save();
+    g.beginPath();
+    g.rect(x, 0, pw, H);
+    g.clip();
+    g.fillStyle = `rgb(${tone(light)})`;
+    g.fillRect(x, 0, pw, H);
+    // pita kayu akhir yang lebar dan lembut
+    for (let i = 0; i < 4; i++) {
+      const bx = x + rand() * pw;
+      const bw = 4 + rand() * 12;
+      const grad = g.createLinearGradient(bx - bw, 0, bx + bw, 0);
+      grad.addColorStop(0, `rgba(${tone(dark)},0)`);
+      grad.addColorStop(0.5, `rgba(${tone(dark)},${0.2 + rand() * 0.25})`);
+      grad.addColorStop(1, `rgba(${tone(dark)},0)`);
+      g.fillStyle = grad;
+      g.fillRect(bx - bw, 0, 2 * bw, H);
+    }
+    const kind = PLANK_GRAIN[p % PLANK_GRAIN.length];
+    if (kind === "spiral") {
+      spiralGrain(g, x, pw, W, H, rand, stroke);
+    } else if (kind === "mengunci") {
+      interlockedGrain(g, x, pw, H, rand, stroke, shade);
+    } else {
+      const knots = rand() < 0.5 ? [{ x: x + pw * (0.3 + rand() * 0.4), y: 80 + rand() * (H - 160), rx: 4 + rand() * 4, ry: 10 + rand() * 8 }] : [];
+      straightGrain(g, x, pw, W, H, rand, stroke, knots);
+      for (const kn of knots) drawKnot(g, kn);
+    }
+    for (let i = 0; i < 500; i++) {
+      g.fillStyle = rand() < 0.4 ? "rgba(255,225,190,0.07)" : shade(0.14);
+      g.fillRect(x + rand() * pw, rand() * H, 0.7 + rand() * 1.3, 3 + rand() * 9);
+    }
+    // tepi papan sedikit gelap (alur), lalu celah
+    const edge = g.createLinearGradient(x, 0, x + pw, 0);
+    edge.addColorStop(0, "rgba(20,10,5,0.35)");
+    edge.addColorStop(0.08, "rgba(20,10,5,0)");
+    edge.addColorStop(0.92, "rgba(20,10,5,0)");
+    edge.addColorStop(1, "rgba(20,10,5,0.35)");
+    g.fillStyle = edge;
+    g.fillRect(x, 0, pw, H);
+    g.restore();
+    g.fillStyle = gap;
+    g.fillRect(x, 0, 2, H);
+    g.fillStyle = "rgba(255,220,180,0.12)"; // sorot tipis di tepi kiri papan
+    g.fillRect(x + 2, 0, 1, H);
   }
   return toTexture(c);
 }
@@ -291,7 +493,7 @@ export function applyWoodUV(geo, scale) {
 }
 
 // Bata merah ikatan setengah bata: 4 bata x 8 lapis per ulangan (lihat BRICK_TILE).
-const BRICK_TILE = { u: 0.9, v: 0.5 };
+export const BRICK_TILE = { u: 0.9, v: 0.5 };
 export function brickTexture() {
   const S = 256;
   const bw = S / 4;
@@ -322,14 +524,16 @@ export function brickTexture() {
   return toTexture(c);
 }
 
-// UV planar per sisi kotak: v selalu tegak (sumbu y) agar lapisan bata mendatar.
-// (ox, oy, oz) = posisi kotak, agar lapisan bata antarkotak segaris.
-export function applyBrickUV(geo, ox = 0, oy = 0, oz = 0) {
+// UV planar per sisi kotak: v selalu tegak (sumbu y) agar lapisan bata mendatar
+// dan papan dinding tegak. tile = ukuran satu ulangan tekstur (meter).
+// (ox, oy, oz) = posisi kotak, agar pola antarkotak (mis. di atas dan di bawah
+// jendela) tetap segaris.
+export function applyPlanarUV(geo, tile, ox = 0, oy = 0, oz = 0) {
   const pos = geo.attributes.position;
   const nor = geo.attributes.normal;
   const uv = geo.attributes.uv;
-  const su = 1 / BRICK_TILE.u;
-  const sv = 1 / BRICK_TILE.v;
+  const su = 1 / tile.u;
+  const sv = 1 / tile.v;
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i) + ox;
     const y = pos.getY(i) + oy;
@@ -340,6 +544,22 @@ export function applyBrickUV(geo, ox = 0, oy = 0, oz = 0) {
     if (ny > nx && ny > nz) uv.setXY(i, x * su, z * su);
     else if (nx > nz) uv.setXY(i, z * su, y * sv);
     else uv.setXY(i, x * su, y * sv);
+  }
+  uv.needsUpdate = true;
+}
+
+export function applyBrickUV(geo, ox = 0, oy = 0, oz = 0) {
+  applyPlanarUV(geo, BRICK_TILE, ox, oy, oz);
+}
+
+// UV kayu untuk CylinderGeometry: u keliling, v sepanjang tinggi (meter x skala),
+// supaya serat tidak teregang pada tiang atau kaki perabot yang panjang.
+export function applyCylinderWoodUV(geo, rTop, rBot, h, scale) {
+  const uv = geo.attributes.uv;
+  const around = Math.PI * (rTop + rBot) * scale;
+  const off = Math.random() * 10;
+  for (let i = 0; i < uv.count; i++) {
+    uv.setXY(i, uv.getX(i) * around + off, uv.getY(i) * h * scale + off);
   }
   uv.needsUpdate = true;
 }
