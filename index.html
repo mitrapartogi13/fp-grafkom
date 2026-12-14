@@ -9,92 +9,209 @@
   <body>
     <div id="app">
       <header class="app-bar">
-        <strong>Replika Rumah Joglo</strong>
-        <label for="view-select">Tampilan</label>
-        <select id="view-select">
-          <option value="">Rumah Lengkap</option>
-        </select>
+        <div class="brand">
+          <!-- Siluet atap joglo: brunjung tinggi di tengah, penanggap melebar ke samping. -->
+          <svg class="brand-mark" viewBox="0 0 48 32" aria-hidden="true">
+            <path d="M18 4h12l4 9H14z" />
+            <path d="M14 13h20l12 9H2z" />
+            <rect x="9" y="22" width="30" height="8" />
+          </svg>
+          <div>
+            <strong>Rumah Joglo</strong>
+            <small>Replika Arsitektur Tradisional Jawa</small>
+          </div>
+        </div>
+        <nav class="bar-actions">
+          <label class="dev-pick" title="Pratinjau satu komponen model (untuk pengembang)">
+            <span>Pratinjau</span>
+            <select id="view-select">
+              <option value="">Rumah Lengkap</option>
+            </select>
+          </label>
+          <button type="button" class="bar-btn" data-dialog="sources-dialog">Sumber Foto</button>
+          <button type="button" class="bar-btn" data-dialog="guide-dialog"><span class="q">?</span> Panduan</button>
+        </nav>
       </header>
 
-      <main id="house-view" aria-label="Rumah Lengkap">
-        <div id="house-viewport" class="viewport"></div>
-        <div id="hud">
-          <div class="row" id="presets"></div>
-          <div class="row">
-            <button id="mode" type="button">Mode: Orbit</button>
-            <button id="tour" type="button">Tur otomatis</button>
-            <button id="door" type="button">Tutup pintu</button>
-            <button id="night" type="button">Malam</button>
-            <button id="sound" type="button">Suara: nyala</button>
-            <button id="journal-btn" type="button">Jurnal</button>
-            <label id="song-pick" title="Lagu gamelan (E pada gamelan: mainkan, Q: ganti lagu)">Lagu <select id="song"></select></label>
-          </div>
-          <p id="help"></p>
-        </div>
-        <div id="crosshair"></div>
-        <div id="interact-hint"></div>
-        <div id="lock-hint">Klik layar untuk mulai berjalan</div>
-        <aside id="info-card" aria-live="polite" hidden></aside>
-        <div id="zone-toast" aria-live="polite"></div>
-        <div id="journal" role="dialog" aria-modal="true" aria-labelledby="journal-title" hidden>
-          <div class="journal-panel">
-            <header>
-              <h2 id="journal-title">Jurnal Penemuan</h2>
-              <span id="journal-count"></span>
-              <button id="journal-reset" type="button">Atur ulang</button>
-              <button id="journal-close" type="button">Tutup (J)</button>
-            </header>
-            <div class="journal-body">
-              <nav id="journal-list" aria-label="Daftar pengetahuan"></nav>
-              <article id="journal-detail"></article>
-            </div>
-          </div>
-        </div>
-      </main>
+      <div class="workspace">
+        <aside class="sidebar">
+          <div class="kawung" aria-hidden="true"></div>
+          <div class="sidebar-scroll">
+            <p class="kicker">Arsitektur Tradisional Jawa · Joglo</p>
+            <h1>Rumah <span>Joglo</span></h1>
+            <p class="place">Jawa Tengah · Replika 3D interaktif</p>
+            <p class="intro">
+              Jelajahi rumah Joglo dari regol hingga senthong. Pilih komponen di bawah atau
+              arahkan kursor ke model untuk mengenal nama dan maknanya.
+            </p>
 
-      <section id="component-view" aria-labelledby="component-title" hidden>
-        <div class="component-stage">
-          <div id="component-viewport" class="viewport"></div>
-          <p class="orbit-hint">Seret untuk mengorbit. Gulir atau cubit untuk zoom.</p>
-        </div>
-        <aside class="component-panel">
-          <h1 id="component-title"></h1>
+            <section class="parts">
+              <header>
+                <h2>Komponen Arsitektur</h2>
+                <span id="parts-count" class="badge"></span>
+              </header>
+              <div id="parts-list"></div>
+            </section>
 
-          <label class="instance-field" for="component-instance">
-            Instance
-            <select id="component-instance"></select>
-          </label>
-          <div class="component-actions">
-            <button id="duplicate-component" type="button">Duplikat</button>
-            <button id="frame-components" type="button">Fokuskan kamera</button>
+            <article id="part-detail" class="detail-card">
+              <p class="detail-empty">Pilih komponen pada daftar di atas.</p>
+            </article>
+
+            <blockquote class="proverb">
+              <p>Memayu Hayuning Bawana</p>
+              <cite>Falsafah Jawa: memperindah keindahan dunia</cite>
+            </blockquote>
+            <p class="colophon">Grafika Komputer · Rumah Joglo · 3D</p>
           </div>
-          <label class="visibility-field">
-            <input id="component-visible" type="checkbox" checked />
-            Tampilkan instance
-          </label>
-
-          <fieldset>
-            <legend>Posisi</legend>
-            <div class="axis-fields">
-              <label>X <input type="number" step="any" data-transform="position" data-axis="x" /></label>
-              <label>Y <input type="number" step="any" data-transform="position" data-axis="y" /></label>
-              <label>Z <input type="number" step="any" data-transform="position" data-axis="z" /></label>
-            </div>
-          </fieldset>
-          <fieldset>
-            <legend>Rotasi (°)</legend>
-            <div class="axis-fields">
-              <label>X <input type="number" step="any" data-transform="rotation" data-axis="x" /></label>
-              <label>Y <input type="number" step="any" data-transform="rotation" data-axis="y" /></label>
-              <label>Z <input type="number" step="any" data-transform="rotation" data-axis="z" /></label>
-            </div>
-          </fieldset>
-          <label class="scale-field">
-            Skala
-            <input type="number" min="0.01" step="any" data-transform="scale" data-axis="x" />
-          </label>
         </aside>
-      </section>
+
+        <div class="stage">
+          <main id="house-view" aria-label="Rumah Lengkap">
+            <div id="house-viewport" class="viewport"></div>
+            <p class="watermark" aria-hidden="true">Rumah Joglo · Jawa Tengah</p>
+
+            <div class="stage-top">
+              <span class="status"><i></i><span id="view-name">Eksterior</span></span>
+              <div id="presets" class="segmented" role="group" aria-label="Sudut pandang"></div>
+            </div>
+
+            <details class="light-panel">
+              <summary>Cahaya &amp; suara</summary>
+              <div class="light-body">
+                <label class="hour">
+                  <span>Jam <output>10:00</output></span>
+                  <input type="range" min="0" max="24" step="0.5" value="10" disabled />
+                  <small>Siklus matahari: segera hadir</small>
+                </label>
+                <button id="sound" type="button">Suara: nyala</button>
+                <label id="song-pick" title="Lagu gamelan (E pada gamelan: mainkan, Q: ganti lagu)">
+                  Lagu <select id="song"></select>
+                </label>
+              </div>
+            </details>
+
+            <div id="hud" class="toolbar">
+              <button id="night" type="button">Malam</button>
+              <button id="door" type="button">Tutup pintu</button>
+              <span class="sep"></span>
+              <button id="tour" type="button">Tur otomatis</button>
+              <button id="mode" type="button">Mode: Orbit</button>
+              <span class="sep"></span>
+              <button id="journal-btn" type="button">Jurnal</button>
+              <button id="reset-view" type="button">Reset</button>
+            </div>
+
+            <div id="crosshair"></div>
+            <div id="interact-hint"></div>
+            <div id="lock-hint">Klik layar untuk mulai berjalan</div>
+            <aside id="info-card" aria-live="polite" hidden></aside>
+            <div id="zone-toast" aria-live="polite"></div>
+            <div id="journal" role="dialog" aria-modal="true" aria-labelledby="journal-title" hidden>
+              <div class="journal-panel">
+                <header>
+                  <h2 id="journal-title">Jurnal Penemuan</h2>
+                  <span id="journal-count"></span>
+                  <button id="journal-reset" type="button">Atur ulang</button>
+                  <button id="journal-close" type="button">Tutup (J)</button>
+                </header>
+                <div class="journal-body">
+                  <nav id="journal-list" aria-label="Daftar pengetahuan"></nav>
+                  <article id="journal-detail"></article>
+                </div>
+              </div>
+            </div>
+          </main>
+
+          <section id="component-view" aria-labelledby="component-title" hidden>
+            <div class="component-stage">
+              <div id="component-viewport" class="viewport"></div>
+              <p class="orbit-hint">Seret untuk mengorbit. Gulir atau cubit untuk zoom.</p>
+            </div>
+            <aside class="component-panel">
+              <h1 id="component-title"></h1>
+
+              <label class="instance-field" for="component-instance">
+                Instance
+                <select id="component-instance"></select>
+              </label>
+              <div class="component-actions">
+                <button id="duplicate-component" type="button">Duplikat</button>
+                <button id="frame-components" type="button">Fokuskan kamera</button>
+              </div>
+              <label class="visibility-field">
+                <input id="component-visible" type="checkbox" checked />
+                Tampilkan instance
+              </label>
+
+              <fieldset>
+                <legend>Posisi</legend>
+                <div class="axis-fields">
+                  <label>X <input type="number" step="any" data-transform="position" data-axis="x" /></label>
+                  <label>Y <input type="number" step="any" data-transform="position" data-axis="y" /></label>
+                  <label>Z <input type="number" step="any" data-transform="position" data-axis="z" /></label>
+                </div>
+              </fieldset>
+              <fieldset>
+                <legend>Rotasi (°)</legend>
+                <div class="axis-fields">
+                  <label>X <input type="number" step="any" data-transform="rotation" data-axis="x" /></label>
+                  <label>Y <input type="number" step="any" data-transform="rotation" data-axis="y" /></label>
+                  <label>Z <input type="number" step="any" data-transform="rotation" data-axis="z" /></label>
+                </div>
+              </fieldset>
+              <label class="scale-field">
+                Skala
+                <input type="number" min="0.01" step="any" data-transform="scale" data-axis="x" />
+              </label>
+            </aside>
+          </section>
+        </div>
+      </div>
+
+      <dialog id="guide-dialog" aria-labelledby="guide-title">
+        <header>
+          <h2 id="guide-title">Panduan</h2>
+          <button type="button" class="dialog-close" aria-label="Tutup">×</button>
+        </header>
+        <p id="help"></p>
+        <dl class="keys">
+          <dt><kbd>1</kbd>–<kbd>7</kbd></dt><dd>Pindah sudut pandang</dd>
+          <dt><kbd>F</kbd></dt><dd>Ganti mode orbit / jalan</dd>
+          <dt><kbd>T</kbd></dt><dd>Tur otomatis</dd>
+          <dt><kbd>P</kbd></dt><dd>Buka / tutup pintu</dd>
+          <dt><kbd>N</kbd></dt><dd>Siang / malam</dd>
+          <dt><kbd>J</kbd></dt><dd>Jurnal penemuan</dd>
+          <dt><kbd>M</kbd></dt><dd>Suara nyala / mati</dd>
+          <dt><kbd>H</kbd></dt><dd>Sembunyikan antarmuka</dd>
+          <dt><kbd>C</kbd></dt><dd>Simpan tangkapan layar</dd>
+          <dt><kbd>G</kbd></dt><dd>FPS dan koordinat kamera</dd>
+        </dl>
+      </dialog>
+
+      <dialog id="sources-dialog" aria-labelledby="sources-title">
+        <header>
+          <h2 id="sources-title">Sumber Foto</h2>
+          <button type="button" class="dialog-close" aria-label="Tutup">×</button>
+        </header>
+        <p>Gambar yang dipakai sebagai tekstur di dalam rumah. Semuanya dari Wikimedia Commons.</p>
+        <h3>Foto keluarga (CC BY-SA 3.0 / CC BY 4.0)</h3>
+        <ul>
+          <li>Pakubuwana X, Susuhunan Surakarta (Tropenmuseum)</li>
+          <li>Kangjeng Ratu Pakubuwana (KITLV)</li>
+          <li>Pakubuwana X bersama permaisuri dan putri (KITLV)</li>
+        </ul>
+        <h3>Lukisan (domain publik)</h3>
+        <ul>
+          <li>Abdullah Suriosubroto, pemandangan gunung</li>
+          <li>Raden Saleh, <i>Javanese Landscape with Gunung Merapi and Horseman</i></li>
+          <li>Wayang beber <i>Remeng Mangunjoyo</i>, Wonosari</li>
+        </ul>
+        <h3>Wayang kulit (CC BY-SA 3.0)</h3>
+        <ul>
+          <li>Arjuna, Bima, Rahwana, raksasa, Semar (Tropenmuseum)</li>
+          <li>Gunungan (foto oleh Antareja)</li>
+        </ul>
+      </dialog>
     </div>
     <script type="module" src="/src/main.js"></script>
   </body>

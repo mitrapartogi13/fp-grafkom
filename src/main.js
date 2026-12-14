@@ -10,6 +10,7 @@ import { COMPONENT_GROUPS, COMPONENTS } from "./component-catalog.js";
 import { ComponentPreview } from "./component-preview.js";
 import { GamelanAudio, SONGS } from "./audio.js";
 import { createInteractions } from "./interactions.js";
+import { ENTRIES } from "./edu-content.js";
 
 const $ = (id) => document.getElementById(id);
 const houseViewport = $("house-viewport");
@@ -156,13 +157,77 @@ const viewportObserver = new ResizeObserver(resizeViewport);
 viewportObserver.observe(houseViewport);
 viewportObserver.observe(preview.viewport);
 
+// Tombol sudut pandang (segmented control di kanan atas stage).
+const presetButtons = new Map();
+function goToPreset(key, instant = false) {
+  const p = PRESETS.find((q) => q.key === key);
+  if (!p) return;
+  rig.goTo(key, instant);
+  for (const [k, b] of presetButtons) b.classList.toggle("active", k === key);
+  $("view-name").textContent = p.label;
+}
 PRESETS.forEach((p, i) => {
   const b = document.createElement("button");
   b.type = "button";
-  b.textContent = `${i + 1}. ${p.label}`;
-  b.onclick = () => rig.goTo(p.key);
+  b.textContent = p.label;
+  b.title = `${p.label} (${i + 1})`;
+  b.onclick = () => goToPreset(p.key);
+  presetButtons.set(p.key, b);
   $("presets").append(b);
 });
+$("reset-view").onclick = () => goToPreset(PRESETS[0].key);
+
+// Daftar komponen arsitektur di sidebar, diambil dari isi edukatif.
+// Komponen yang punya preset kamera dengan kunci sama ikut memindahkan kamera.
+const PART_CATEGORIES = ["Ruang", "Struktur"];
+const parts = Object.entries(ENTRIES).filter(([, e]) => PART_CATEGORIES.includes(e.kategori));
+$("parts-count").textContent = `${parts.length} Elemen`;
+const partButtons = new Map();
+function showPart(id) {
+  const e = ENTRIES[id];
+  for (const [k, b] of partButtons) b.setAttribute("aria-pressed", String(k === id));
+  const detail = $("part-detail");
+  detail.replaceChildren();
+  const add = (tag, cls, text) => {
+    const el = document.createElement(tag);
+    el.className = cls;
+    el.textContent = text;
+    detail.append(el);
+    return el;
+  };
+  add("p", "detail-cat", e.kategori);
+  add("h3", "detail-title", e.title);
+  add("p", "detail-jawa", e.jawa);
+  add("p", "detail-body", e.body);
+  if (e.fakta) add("p", "detail-fakta", e.fakta);
+  const clear = add("button", "detail-clear", "Lepas pilihan");
+  clear.type = "button";
+  clear.onclick = () => {
+    for (const b of partButtons.values()) b.setAttribute("aria-pressed", "false");
+    detail.replaceChildren();
+    add("p", "detail-empty", "Pilih komponen pada daftar di atas.");
+  };
+  if (presetButtons.has(id)) goToPreset(id);
+}
+for (const [id, e] of parts) {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = "part";
+  b.setAttribute("aria-pressed", "false");
+  b.innerHTML = `<span class="part-tag"></span><span class="part-name"></span><span class="part-arrow" aria-hidden="true">→</span>`;
+  b.querySelector(".part-tag").textContent = e.kategori;
+  b.querySelector(".part-name").textContent = e.title;
+  b.onclick = () => showPart(id);
+  partButtons.set(id, b);
+  $("parts-list").append(b);
+}
+
+// Dialog Panduan dan Sumber Foto.
+for (const b of document.querySelectorAll("[data-dialog]")) b.onclick = () => $(b.dataset.dialog).showModal();
+for (const d of document.querySelectorAll("dialog")) {
+  d.querySelector(".dialog-close").onclick = () => d.close();
+  d.addEventListener("click", (e) => e.target === d && d.close()); // klik latar = tutup
+}
 
 function updateHud() {
   const walking = rig.mode === "walk";
@@ -194,7 +259,6 @@ const toggleNight = () => {
 
 // H menyembunyikan HUD sekaligus kartu info dan toast area (untuk screenshot).
 const toggleHud = () => {
-  $("hud").classList.toggle("hidden");
   $("house-view").classList.toggle("clean");
 };
 const toggleMute = () => {
@@ -248,7 +312,7 @@ $("door").onclick = toggleDoor;
 $("night").onclick = toggleNight;
 $("sound").onclick = toggleMute;
 $("journal-btn").onclick = () => interactions.toggleJournal();
-for (const b of document.querySelectorAll("#hud button")) b.addEventListener("click", () => b.blur());
+for (const b of document.querySelectorAll("#house-view button")) b.addEventListener("click", () => b.blur());
 
 addEventListener("keydown", (e) => {
   if (activeComponent || e.target.closest?.("input, select, textarea, [contenteditable]")) return;
@@ -260,8 +324,9 @@ addEventListener("keydown", (e) => {
   // E/Q tetap bisa sambil jongkok (Ctrl).
   if (e.code === "KeyE" || e.code === "KeyQ") return interactions.press(e.code);
   if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (document.querySelector("dialog[open]")) return;
   const n = Number(e.key);
-  if (n >= 1 && n <= PRESETS.length) rig.goTo(PRESETS[n - 1].key);
+  if (n >= 1 && n <= PRESETS.length) goToPreset(PRESETS[n - 1].key);
   else if (e.code === "KeyF") toggleMode();
   else if (e.code === "KeyT") toggleTour();
   else if (e.code === "KeyP") toggleDoor();
@@ -296,7 +361,7 @@ renderer.setAnimationLoop((now) => {
 });
 
 const params = new URLSearchParams(location.search);
-if (params.has("view")) rig.goTo(params.get("view"), true);
+goToPreset(params.get("view") ?? PRESETS[0].key, true);
 if (params.has("night")) toggleNight();
 
 updateHud();
