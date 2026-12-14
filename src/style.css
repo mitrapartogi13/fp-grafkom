@@ -362,6 +362,13 @@ button:active {
   border-radius: 3px;
 }
 
+.detail-card .detail-note {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 12px;
+  font-style: italic;
+}
+
 .detail-fakta::before {
   content: "Tahukah kamu? ";
   font-weight: 700;
@@ -1183,6 +1190,15 @@ dialog ul {
 @media (min-width: 1600px) {
   .workspace {
     grid-template-columns: 390px minmax(0, 1fr);
+  }
+}
+
+/* Toolbar pindah ke kanan agar tidak menabrak panel cahaya di kiri bawah. */
+@media (max-width: 1400px) {
+  .toolbar {
+    right: 16px;
+    left: auto;
+    transform: none;
   }
 }
 
