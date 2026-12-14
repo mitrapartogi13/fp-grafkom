@@ -246,6 +246,41 @@ export class GamelanAudio {
     this.burst(t + 0.05, { freq: 1200, q: 0.8, gain: 0.15, decay: 0.4 });
   }
 
+  // Tetes air: sinus pendek yang nadanya naik cepat (gelembung kecil pecah).
+  drip(t) {
+    const osc = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    const f = 900 + Math.random() * 700;
+    osc.frequency.setValueAtTime(f, t);
+    osc.frequency.exponentialRampToValueAtTime(f * 2.2, t + 0.06);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(0.08, t + 0.004);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
+    osc.connect(g).connect(this.bus);
+    osc.start(t);
+    osc.stop(t + 0.12);
+  }
+
+  // Air dituang: derau tersaring yang bertahan selama `dur` detik.
+  pour(t, dur = 1.4) {
+    const src = this.ctx.createBufferSource();
+    src.buffer = this.noise;
+    src.loop = true;
+    const f = this.ctx.createBiquadFilter();
+    f.type = "bandpass";
+    f.frequency.setValueAtTime(700, t);
+    f.frequency.linearRampToValueAtTime(1100, t + dur); // jambangan makin penuh, nada naik
+    f.Q.value = 0.8;
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(0.22, t + 0.15);
+    g.gain.setValueAtTime(0.22, t + dur - 0.3);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(f).connect(g).connect(this.bus);
+    src.start(t, Math.random() * 0.5);
+    src.stop(t + dur + 0.05);
+  }
+
   get songTitle() {
     return this.song.title;
   }
@@ -264,6 +299,8 @@ export class GamelanAudio {
       case "kendang": this.kendang(stroke, t); break;
       case "cempala": this.cempala(t); break;
       case "splash": this.splash(t); break;
+      case "drip": this.drip(t); break;
+      case "pour": this.pour(t); break;
       default: return;
     }
     this.events.push({ time: t, kind, step, row, stroke, bar });

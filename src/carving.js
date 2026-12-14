@@ -641,12 +641,29 @@ function buildPattern(design, aspect, base, {
 }
 
 let patterns = null;
+// Dasar ukiran: tekstur kayu dengan kontras serat diredam, supaya relief ukiran
+// tetap menjadi pola yang paling menonjol di permukaan tiang dan panel.
+const CARVED_GRAIN = 0.35;
+function woodBase(img) {
+  const g = makeCtx(img.width, img.height);
+  g.drawImage(img, 0, 0);
+  const data = g.getImageData(0, 0, img.width, img.height);
+  const d = data.data;
+  const mean = [0, 0, 0];
+  for (let i = 0; i < d.length; i += 4) for (let c = 0; c < 3; c++) mean[c] += d[i + c];
+  const n = d.length / 4;
+  for (let i = 0; i < d.length; i += 4) {
+    for (let c = 0; c < 3; c++) {
+      const m = mean[c] / n;
+      d[i + c] = m + (d[i + c] - m) * CARVED_GRAIN;
+    }
+  }
+  return data;
+}
+
 function getPatterns(woodImage) {
   if (!patterns) {
-    const g = makeCtx(woodImage.width, woodImage.height);
-    g.drawImage(woodImage, 0, 0);
-    const wood = g.getImageData(0, 0, woodImage.width, woodImage.height);
-    patterns = { pillar: buildPattern(pillarDesign, PILLAR_ASPECT, wood) };
+    patterns = { pillar: buildPattern(pillarDesign, PILLAR_ASPECT, woodBase(woodImage)) };
   }
   return patterns;
 }
@@ -962,12 +979,7 @@ function panelParts(kind, width, baseMat) {
 function buildPanel(kind, width, baseMat) {
   const { aspect, stone, design } = PANELS[kind];
   const depth = width * 0.05;
-  const base = stone ? stoneBase() : (() => {
-    const img = baseMat.map.image;
-    const g = makeCtx(img.width, img.height);
-    g.drawImage(img, 0, 0);
-    return g.getImageData(0, 0, img.width, img.height);
-  })();
+  const base = stone ? stoneBase() : woodBase(baseMat.map.image);
   const pat = buildPattern(design, aspect, base, stone
     ? { depthRatio: 0.05, tile: width / FACE_PX / 0.3, aoK: 2.4, aoMin: 0.45, bg: 0.8, grooveDark: 0.4 }
     : { depthRatio: 0.05, tile: width / FACE_PX / 1.5 });

@@ -1,10 +1,23 @@
 import * as THREE from "three";
-import { woodTexture, roofTexture, turfTexture, brickTexture, applyWoodUV, applyBrickUV, rng } from "./textures.js";
+import {
+  woodTexture, roofTexture, turfTexture, brickTexture, plankTexture,
+  andesiteBlockTexture, andesiteSlabTexture, tegelTexture,
+  applyWoodUV, applyPlanarUV, applyCylinderWoodUV,
+  BRICK_TILE, PLANK_TILE, BLOCK_TILE, SLAB_TILE, TEGEL_TILE, rng,
+} from "./textures.js";
 
 export { rng };
 
 const lambert = (color, extra = {}) =>
   new THREE.MeshLambertMaterial({ color, ...extra });
+
+// Material dengan UV planar dari koordinat (lihat applyPlanarUV): pola bata atau
+// papan antarkotak tetap segaris.
+const planar = (map, tile) => {
+  const m = lambert(0xffffff, { map });
+  m.userData.planarUV = tile;
+  return m;
+};
 
 // Material kayu: tekstur serat dikalikan warna; UV diatur ulang per balok (lihat box()).
 const WOOD_TEX = woodTexture();
@@ -23,7 +36,13 @@ export const MAT = {
   umpak: lambert(0x77756f),
   plinth: lambert(0x8f8c82),
   floor: lambert(0xb4694a),
-  wall: lambert(0xece1c6),
+  // bebatur: dinding blok andesit, lis dan anak tangga dari lempeng andesit,
+  // lantai tegel terakota; UV diatur box() atau applyPlanarUV
+  andesite: planar(andesiteBlockTexture(), BLOCK_TILE),
+  andesiteSlab: planar(andesiteSlabTexture(), SLAB_TILE),
+  tegel: planar(tegelTexture(), TEGEL_TILE),
+  // papan kayu vertikal (dari blender/kayu_dinding.py); UV diatur box()
+  wall: planar(plankTexture(), PLANK_TILE),
   roof: lambert(0xffffff, { map: roofTexture(), side: THREE.DoubleSide }),
   roofDark: lambert(0x6e2c1f),
   cloth: lambert(0xb3302a),
@@ -42,8 +61,8 @@ export const MAT = {
   stone: lambert(0x9d9a90),
   stoneDark: lambert(0x75736b),
   brick: lambert(0xa4553a),
-  // bata bertekstur; UV diatur box() lewat applyBrickUV
-  brickWall: lambert(0xffffff, { map: brickTexture() }),
+  // bata bertekstur; UV diatur box()
+  brickWall: planar(brickTexture(), BRICK_TILE),
   sandstone: lambert(0xd9c296),
   terracotta: lambert(0x9c4a2e),
   trunk: lambert(0x5d4027),
@@ -93,12 +112,13 @@ export function place(parent, object, x = 0, y = 0, z = 0, rotY = 0) {
 export function box(parent, w, h, d, mat, x = 0, y = 0, z = 0, opt = {}) {
   const geo = new THREE.BoxGeometry(w, h, d);
   if (mat.userData?.woodUV) applyWoodUV(geo, mat.userData.woodUV);
-  if (mat === MAT.brickWall) applyBrickUV(geo, x, y, z);
+  if (mat.userData?.planarUV) applyPlanarUV(geo, mat.userData.planarUV, x, y, z);
   return finish(new THREE.Mesh(geo, mat), parent, x, y, z, opt);
 }
 
 export function cyl(parent, rTop, rBot, h, mat, x = 0, y = 0, z = 0, seg = 12, opt = {}) {
   const geo = new THREE.CylinderGeometry(rTop, rBot, h, seg);
+  if (mat.userData?.woodUV) applyCylinderWoodUV(geo, rTop, rBot, h, mat.userData.woodUV);
   return finish(new THREE.Mesh(geo, mat), parent, x, y, z, opt);
 }
 

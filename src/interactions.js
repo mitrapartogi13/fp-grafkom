@@ -4,7 +4,6 @@ import * as THREE from "three";
 import { CATEGORIES, ENTRIES, ENTRY_IDS } from "./edu-content.js";
 import { MAT } from "./lib.js";
 import { SARON_STEPS } from "./furniture.js";
-import { WELL_ROPE_TOP } from "./environment.js";
 import { noteName } from "./audio.js";
 
 const INFO_REACH = 8; // mode jalan: kartu info muncul sampai jarak ini (m)
@@ -187,40 +186,9 @@ export function createInteractions({ scene, camera, dom, rig, house, env, audio,
     }
   }
 
-  // Sumur: timba turun ke dalam sumur, terdengar cebur, lalu naik kembali.
-  const well = env.well.userData;
-  const timba = { phase: "idle", t: 0 };
-  const BUCKET_LOW = 0.3;
-  const ease = (x) => (x < 0.5 ? 2 * x * x : 1 - (-2 * x + 2) ** 2 / 2);
-  function drawWater() {
-    if (timba.phase !== "idle") return;
-    timba.phase = "down";
-    timba.t = 0;
-  }
-  function animateWell(dt) {
-    if (timba.phase === "idle") return;
-    timba.t += dt;
-    let y = well.bucketRest;
-    if (timba.phase === "down") {
-      const k = Math.min(1, timba.t / 1.4);
-      y = THREE.MathUtils.lerp(well.bucketRest, BUCKET_LOW, ease(k));
-      if (k >= 1) {
-        audio.strike("splash");
-        Object.assign(timba, { phase: "wait", t: 0 });
-      }
-    } else if (timba.phase === "wait") {
-      y = BUCKET_LOW + 0.01 * Math.sin(timba.t * 20);
-      if (timba.t >= 0.8) Object.assign(timba, { phase: "up", t: 0 });
-    } else {
-      const k = Math.min(1, timba.t / 1.8);
-      y = THREE.MathUtils.lerp(BUCKET_LOW, well.bucketRest, ease(k));
-      if (k >= 1) Object.assign(timba, { phase: "idle", t: 0 });
-    }
-    well.bucket.position.y = y;
-    const len = WELL_ROPE_TOP - (y + 0.11);
-    well.rope.scale.y = len / 0.5;
-    well.rope.position.y = WELL_ROPE_TOP - len / 2;
-  }
+  // Sumur: seluruh urutan menimba ada di well.js; di sini hanya suaranya.
+  const well = env.well.userData.well;
+  well.sound = (kind) => audio.strike(kind);
 
   function toggleLamp(lamp) {
     const off = (lamp.userData.off = !lamp.userData.off);
@@ -264,7 +232,7 @@ export function createInteractions({ scene, camera, dom, rig, house, env, audio,
     },
     wayang: { e: () => ({ label: wayang.on ? "Akhiri pertunjukan wayang" : "Mulai pertunjukan wayang", run: toggleWayang }) },
     blencong: { e: () => ({ label: wayang.on ? "Padamkan blencong" : "Nyalakan blencong", run: toggleWayang }) },
-    sumur: { e: () => ({ label: timba.phase === "idle" ? "Timba air" : "Sedang menimba…", run: drawWater, busy: timba.phase !== "idle" }) },
+    sumur: { e: () => ({ label: well.label(), run: () => well.start(), busy: well.busy }) },
     lampu: lampAction,
     robyong: lampAction,
     teplok: lampAction,
@@ -512,7 +480,7 @@ export function createInteractions({ scene, camera, dom, rig, house, env, audio,
       for (const e of audio.drainEvents()) onSoundEvent(e);
       animateGamelan(dt);
       animateWayang(dt);
-      animateWell(dt);
+      well.update(dt);
       updateZone(dt);
       setTarget(pick());
     },

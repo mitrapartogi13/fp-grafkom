@@ -21,6 +21,21 @@ export const PRESETS = [
   { key: "atas", label: "Atas", pos: [0.01, 60, 8], look: [0, 0, 6] },
 ];
 
+// Sudut kamera untuk komponen arsitektur di sidebar yang tidak punya preset ruang.
+// Pendopo berpusat di z = 8 (soko guru di x, z = ±2 dari pusat), dalem di z = -6,
+// gebyok dan pintu dalem di z = -1, lantai di y = 0.6.
+export const FOCUS = [
+  { key: "halaman", pos: [-16, 5, 32], look: [0, 1, 18] },
+  { key: "soko-guru", pos: [4.6, 1.9, 13.2], look: [0, 2.8, 8], inside: true },
+  { key: "soko-pengarak", pos: [10, 2.4, 18], look: [3, 2.2, 10] },
+  { key: "umpak", pos: [3.3, 1.35, 11.4], look: [2, 0.75, 10], inside: true },
+  { key: "tumpang-sari", pos: [0.6, 1.9, 11], look: [0, 5.6, 8], inside: true },
+  { key: "atap-joglo", pos: [22, 13, 27], look: [0, 5, 2] },
+  { key: "gebyok", pos: [2.2, 1.8, 5], look: [0, 1.8, -1], inside: true },
+  { key: "pintu", pos: [0.8, 1.7, 2.6], look: [0, 1.6, -1], inside: true },
+  { key: "bebatur", pos: [12, 1.5, 20], look: [5, 0.4, 13] },
+];
+
 // Titik-titik tur: [posisi kamera, titik yang dilihat]
 const TOUR = [
   [[34, 18, 48], [0, 3, 4]],
@@ -116,7 +131,7 @@ export class CameraRig {
   }
 
   goTo(key, instant = false) {
-    const p = PRESETS.find((q) => q.key === key);
+    const p = PRESETS.find((q) => q.key === key) ?? FOCUS.find((q) => q.key === key);
     if (!p) return;
     this.stopTour(false);
     const pos = V(p.pos);
@@ -133,7 +148,7 @@ export class CameraRig {
       this.orbit.target.copy(target);
       this.orbit.update();
     } else {
-      this.tween = { p0: this.camera.position.clone(), p1: pos, t0: this.orbit.target.clone(), t1: target, k: 0 };
+      this.tween = { p0: this.camera.position.clone(), p1: pos, t0: this.orbit.target.clone(), t1: target, start: performance.now() };
     }
   }
 
@@ -261,7 +276,9 @@ export class CameraRig {
     const o = this.orbit;
     if (this.tween) {
       const tw = this.tween;
-      tw.k = Math.min(1, tw.k + dt / 1.6);
+      // Diukur dari jam dinding, bukan dt per frame (yang dibatasi 0,05 s), agar
+      // perpindahan tetap selesai dalam 1,6 s walau frame rate rendah.
+      tw.k = Math.min(1, (performance.now() - tw.start) / 1600);
       const e = tw.k < 0.5 ? 2 * tw.k * tw.k : 1 - (-2 * tw.k + 2) ** 2 / 2; // ease in-out
       this.camera.position.lerpVectors(tw.p0, tw.p1, e);
       o.target.lerpVectors(tw.t0, tw.t1, e);

@@ -7,6 +7,8 @@ import {
   createKelir, createLesehan, createStatue,
 } from "./furniture.js";
 import { createPeti, furnishDalem } from "./interior.js";
+import { addRoofTiles } from "./roof-tiles.js";
+import { applyPlanarUV, TEGEL_TILE } from "./textures.js";
 
 export const FLOOR_Y = 0.6;
 export const PENDOPO_Z = 8;
@@ -56,6 +58,7 @@ function roofTier(parent, P) {
   mesh.castShadow = true;
   mesh.receiveShadow = true;
   parent.add(mesh);
+  addRoofTiles(parent, P, Math.round(P.bx * 100 + P.ty * 10));
   ring(parent, P.bx, P.bz, 0.1, 0.22, P.by - 0.06, MAT.woodDark, { cast: false });
   const rafter = (a, b) => beam(parent, a, b, 0.07, MAT.woodDark, { cast: false });
   const dy = 0.09;
@@ -316,30 +319,92 @@ export function createLamp(len = 1.2) {
   return g;
 }
 
-const PLATFORM_MAT = [MAT.plinth, MAT.plinth, MAT.floor, MAT.plinth, MAT.plinth, MAT.plinth];
+// Bebatur: badan dari blok andesit, lis (lempeng andesit setebal COPING_H yang
+// menjorok COPING_OV) dengan lantai tegel di atasnya. UV planar dari koordinat
+// grup bebatur, jadi nat blok dan tegel antar-bagian tetap segaris.
+const COPING_H = 0.1;
+const COPING_OV = 0.04;
+const COPING_MAT = [MAT.andesiteSlab, MAT.andesiteSlab, MAT.tegel, MAT.andesiteSlab, MAT.andesiteSlab, MAT.andesiteSlab];
 
-function platform(g, x0, x1, z0, z1) {
-  const m = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, FLOOR_Y, z1 - z0), PLATFORM_MAT);
-  m.position.set((x0 + x1) / 2, FLOOR_Y / 2, (z0 + z1) / 2);
-  m.receiveShadow = true;
-  m.castShadow = true;
-  m.userData.solid = true;
-  g.add(m);
+// ov = jorokan lis per sisi; bernilai negatif bila lis harus mundur agar tidak
+// bertumpuk dengan lis bebatur di sebelahnya (mencegah z-fighting lantai).
+function platform(g, x0, x1, z0, z1, ov = {}) {
+  const o = { x0: COPING_OV, x1: COPING_OV, z0: COPING_OV, z1: COPING_OV, ...ov };
+  const bodyH = FLOOR_Y - COPING_H;
+  box(g, x1 - x0, bodyH, z1 - z0, MAT.andesite, (x0 + x1) / 2, bodyH / 2, (z0 + z1) / 2, { solid: true });
+  const [cx0, cx1, cz0, cz1] = [x0 - o.x0, x1 + o.x1, z0 - o.z0, z1 + o.z1];
+  const geo = new THREE.BoxGeometry(cx1 - cx0, COPING_H, cz1 - cz0);
+  const pos = [(cx0 + cx1) / 2, FLOOR_Y - COPING_H / 2, (cz0 + cz1) / 2];
+  applyPlanarUV(geo, TEGEL_TILE, ...pos);
+  const slab = new THREE.Mesh(geo, COPING_MAT);
+  slab.position.set(...pos);
+  slab.receiveShadow = true;
+  slab.castShadow = true;
+  slab.userData.solid = true;
+  g.add(slab);
 }
 
+// Prisma dari profil 2D (s = jarak keluar dari tepi bebatur, h = tinggi) yang
+// direntangkan dari l0 ke l1 ke samping; map(s, h, l) memberi titik di grup.
+function prism(g, profile, l0, l1, map, mat) {
+  const A = profile.map(([s, h]) => map(s, h, l0));
+  const B = profile.map(([s, h]) => map(s, h, l1));
+  const center = [...A, ...B].reduce((c, p) => c.add(p), new THREE.Vector3()).divideScalar(A.length * 2);
+  const pos = [];
+  const n = new THREE.Vector3();
+  const face = (pts) => {
+    const mid = pts.reduce((c, p) => c.clone().add(p), new THREE.Vector3()).divideScalar(pts.length);
+    n.subVectors(pts[1], pts[0]).cross(new THREE.Vector3().subVectors(pts[2], pts[0]));
+    const list = n.dot(mid.sub(center)) >= 0 ? pts : [...pts].reverse();
+    for (let i = 1; i + 1 < list.length; i++) for (const p of [list[0], list[i], list[i + 1]]) pos.push(p.x, p.y, p.z);
+  };
+  face(A);
+  face(B);
+  for (let i = 0; i < A.length; i++) {
+    const j = (i + 1) % A.length;
+    face([A[i], A[j], B[j], B[i]]);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  geo.computeVertexNormals();
+  geo.setAttribute("uv", new THREE.Float32BufferAttribute(new Float32Array((pos.length / 3) * 2), 2));
+  applyPlanarUV(geo, mat.userData.planarUV);
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  mesh.userData.solid = true;
+  g.add(mesh);
+  return mesh;
+}
+
+// Tangga batu: dua anak tangga dari lempeng andesit (tiga trap setinggi 20 cm
+// sampai lantai), diapit pipi tangga miring dari blok andesit bertutup lempeng.
+const STEP_DEPTH = 0.36;
+const CHEEK_T = 0.22;
 function steps(g, x, z, axis, sign, width) {
   for (let k = 1; k <= 2; k++) {
     const top = FLOOR_Y - 0.2 * k;
-    const off = 0.36 * (k - 0.5);
-    if (axis === "z") box(g, width, top, 0.36, MAT.plinth, x, top / 2, z + sign * off, { solid: true });
-    else box(g, 0.36, top, width, MAT.plinth, x + sign * off, top / 2, z, { solid: true });
+    const off = STEP_DEPTH * (k - 0.5);
+    if (axis === "z") box(g, width, top, STEP_DEPTH, MAT.andesiteSlab, x, top / 2, z + sign * off, { solid: true });
+    else box(g, STEP_DEPTH, top, width, MAT.andesiteSlab, x + sign * off, top / 2, z, { solid: true });
+  }
+  const run = 2 * STEP_DEPTH + 0.14;
+  const map = (lc) => (s, h, l) => (axis === "z"
+    ? new THREE.Vector3(lc + l, h, z + sign * s)
+    : new THREE.Vector3(x + sign * s, h, lc + l));
+  const [hi, lo] = [FLOOR_Y + 0.12, 0.28];
+  for (const side of [-1, 1]) {
+    const lc = (axis === "z" ? x : z) + side * (width / 2 + CHEEK_T / 2);
+    prism(g, [[0, 0], [run, 0], [run, lo], [0, hi]], -CHEEK_T / 2, CHEEK_T / 2, map(lc), MAT.andesite);
+    const cap = 0.06;
+    prism(g, [[0, hi - 0.01], [run + 0.03, lo - 0.01], [run + 0.03, lo + cap], [0, hi + cap]],
+      -CHEEK_T / 2 - 0.02, CHEEK_T / 2 + 0.02, map(lc), MAT.andesiteSlab);
   }
 }
 
-
 export function createFoundation() {
   const g = tag(new THREE.Group(), "bebatur");
-  platform(g, -6.6, 6.6, 1.4, 14.6);
+  platform(g, -6.6, 6.6, 1.4, 14.6, { z0: -COPING_OV }); // lis belakang mundur, bertemu lis dalem
   platform(g, -7.4, 7.4, -11.9, 1.4);
   steps(g, 0, 14.6, "z", 1, 4);
   steps(g, 7.4, 0.2, "x", 1, 2);
