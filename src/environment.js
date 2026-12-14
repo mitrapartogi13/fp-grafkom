@@ -5,6 +5,7 @@ import { createCarvedPanel } from "./carving.js";
 import { frustumGeometry } from "./joglo.js";
 import { createGrassField } from "./grass.js";
 import { createFlowers } from "./flowers.js";
+import { createWell } from "./well.js";
 import {
   createCoconutTree, createGround, createPineTree,
   createPond, createRocks, createRoundTree, createShrub, createStonePath, createYard,
@@ -214,24 +215,8 @@ export function createGate() {
   return mergeStatic(group, false);
 }
 
-export const WELL_ROPE_TOP = 1.85;
-
-export function createWell() {
-  const group = tag(new THREE.Group(), "sumur");
-  cyl(group, 0.95, 1.0, 0.85, MAT.stone, 0, 0.425, 0, 16, { solid: true });
-  cyl(group, 0.78, 0.78, 0.02, MAT.black, 0, 0.86, 0, 16, { cast: false });
-  for (const s of [-1, 1]) box(group, 0.12, 2.2, 0.12, MAT.woodDark, s * 0.85, 1.1, 0);
-  box(group, 1.9, 0.1, 0.1, MAT.wood, 0, 1.9, 0);
-  for (const s of [-1, 1]) {
-    const roof = box(group, 2.2, 0.05, 0.95, MAT.roofDark, 0, 2.33, s * 0.35);
-    roof.rotation.x = s * 0.55;
-  }
-  // Tali dan timba disimpan agar bisa dianimasikan (menimba air, tombol E).
-  group.userData.rope = cyl(group, 0.01, 0.01, 0.5, MAT.black, 0, 1.6, 0, 4, { cast: false });
-  group.userData.bucket = cyl(group, 0.14, 0.11, 0.22, MAT.woodLight, 0, 1.25, 0, 10);
-  group.userData.bucketRest = 1.25;
-  return group;
-}
+// Sumur ada di well.js; diekspor ulang untuk katalog komponen.
+export { createWell };
 
 export function buildEnvironment(rand) {
   const g = new THREE.Group();
@@ -246,7 +231,7 @@ export function buildEnvironment(rand) {
     (Math.abs(x) < 13.5 + pad && z > -15.5 - pad && z < 21.5 + pad) || // rumah + halaman
     (Math.abs(x) < 2 + pad && z > 20) || // jalan setapak
     Math.hypot(x - POND.x, z - POND.z) < POND.r + 0.6 + pad ||
-    Math.hypot(x - WELL.x, z - WELL.z) < 1.6 + pad ||
+    Math.hypot(x - WELL.x, z - WELL.z) < 1.9 + pad || // sumur + gentong
     nearFence(x, z);
 
   g.add(createGround(600, 600));

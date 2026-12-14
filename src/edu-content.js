@@ -382,8 +382,8 @@ export const ENTRIES = {
   sumur: {
     kategori: "Halaman",
     title: "Sumur",
-    jawa: "sumur, timba",
-    body: "Sumur menjadi sumber air utama rumah tradisional. Air diambil dengan timba (ember) yang diikat tali lalu ditarik ke atas. Kegiatan mengambil air disebut ngangsu.",
+    jawa: "sumur, timba, kerekan, genthong",
+    body: "Sumur menjadi sumber air utama rumah tradisional. Timba (ember) diikat tali yang melewati kerekan, diturunkan sampai terguling dan terisi, lalu ditarik ke atas dan airnya dituang ke genthong (gentong tanah liat). Kegiatan mengambil air disebut ngangsu.",
     fakta: "Sumur biasanya ditempatkan di samping atau belakang rumah, terpisah dari ruang utama, seperti pada replika ini.",
     petunjuk: "Di halaman samping kanan rumah.",
   },
