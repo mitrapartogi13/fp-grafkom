@@ -7,6 +7,7 @@ import {
   createKelir, createLesehan, createStatue,
 } from "./furniture.js";
 import { createPeti, furnishDalem } from "./interior.js";
+import { addRoofTiles } from "./roof-tiles.js";
 
 export const FLOOR_Y = 0.6;
 export const PENDOPO_Z = 8;
@@ -56,6 +57,7 @@ function roofTier(parent, P) {
   mesh.castShadow = true;
   mesh.receiveShadow = true;
   parent.add(mesh);
+  addRoofTiles(parent, P, Math.round(P.bx * 100 + P.ty * 10));
   ring(parent, P.bx, P.bz, 0.1, 0.22, P.by - 0.06, MAT.woodDark, { cast: false });
   const rafter = (a, b) => beam(parent, a, b, 0.07, MAT.woodDark, { cast: false });
   const dy = 0.09;
