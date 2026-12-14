@@ -524,6 +524,127 @@ export function brickTexture() {
   return toTexture(c);
 }
 
+// Bintik dan belang halus pada permukaan batu (dipakai blok batu dan tegel).
+function speckle(g, x, y, w, h, rand, n, light = 0.1, dark = 0.14) {
+  for (let i = 0; i < 3; i++) {
+    const cx = x + rand() * w;
+    const cy = y + rand() * h;
+    const r = Math.max(w, h) * (0.2 + rand() * 0.4);
+    const grad = g.createRadialGradient(cx, cy, 0, cx, cy, r);
+    const c = rand() < 0.5 ? "255,255,255" : "0,0,0";
+    grad.addColorStop(0, `rgba(${c},${0.05 + rand() * 0.07})`);
+    grad.addColorStop(1, `rgba(${c},0)`);
+    g.fillStyle = grad;
+    g.fillRect(x, y, w, h);
+  }
+  for (let i = 0; i < n; i++) {
+    g.fillStyle = rand() < 0.5 ? `rgba(255,255,255,${light})` : `rgba(0,0,0,${dark})`;
+    const s = 0.8 + rand() * 1.8;
+    g.fillRect(x + rand() * w, y + rand() * h, s, s);
+  }
+}
+
+// Susunan blok batu andesit (ikatan setengah, seperti batu candi). Tiap lapis
+// setinggi tile.v / rows, panjang blok acak; lapis berikutnya digeser.
+function stoneBlockTexture({ W, H, rows, tileU, len, base, joint, seed }) {
+  const [c, g] = makeCanvas(W, H);
+  const rand = rng(seed);
+  const pxPerM = W / tileU;
+  const rh = H / rows;
+  g.fillStyle = joint;
+  g.fillRect(0, 0, W, H);
+  for (let r = 0; r < rows; r++) {
+    const y = r * rh;
+    // panjang blok dalam satu lapis, dijumlahkan tepat selebar canvas agar tileable
+    const widths = [];
+    let sum = 0;
+    while (sum < W) {
+      const w = (len[0] + rand() * (len[1] - len[0])) * pxPerM;
+      widths.push(w);
+      sum += w;
+    }
+    const scale = W / sum;
+    let x = r % 2 ? -widths[0] * scale * 0.5 : 0;
+    for (const w0 of widths) {
+      const w = w0 * scale;
+      const k = 0.82 + rand() * 0.34;
+      const tint = (rand() - 0.5) * 10;
+      const col = base.map((v, i) => Math.round(v * k + (i === 2 ? -tint : tint)));
+      for (const dx of [0, W]) {
+        const bx = x + dx;
+        if (bx > W || bx + w < 0) continue;
+        g.save();
+        g.beginPath();
+        g.rect(bx + 2, y + 2, w - 4, rh - 4);
+        g.clip();
+        g.fillStyle = `rgb(${col.join(",")})`;
+        g.fillRect(bx, y, w, rh);
+        speckle(g, bx, y, w, rh, rand, (w * rh) / 18);
+        // sisi atas sedikit terang, bawah sedikit gelap (kesan tepi tumpul)
+        g.fillStyle = "rgba(255,255,255,0.12)";
+        g.fillRect(bx, y + 2, w, 3);
+        g.fillStyle = "rgba(0,0,0,0.18)";
+        g.fillRect(bx, y + rh - 6, w, 4);
+        g.restore();
+      }
+      x += w;
+    }
+  }
+  return toTexture(c);
+}
+
+// Dinding bebatur: blok andesit gelap, 2 lapis per 0,5 m.
+export const BLOCK_TILE = { u: 2.4, v: 0.5 };
+export function andesiteBlockTexture() {
+  return stoneBlockTexture({
+    W: 1024, H: 256, rows: 2, tileU: BLOCK_TILE.u, len: [0.45, 0.85],
+    base: [112, 109, 103], joint: "#4b4843", seed: 71,
+  });
+}
+
+// Lempeng andesit untuk lis bebatur dan anak tangga: 4 lapis per 1,2 m.
+export const SLAB_TILE = { u: 1.2, v: 1.2 };
+export function andesiteSlabTexture() {
+  return stoneBlockTexture({
+    W: 512, H: 512, rows: 4, tileU: SLAB_TILE.u, len: [0.5, 1.0],
+    base: [150, 146, 137], joint: "#5f5b55", seed: 73,
+  });
+}
+
+// Lantai tegel terakota 30 x 30 cm: 4 x 4 tegel per ulangan (1,2 m).
+export const TEGEL_TILE = { u: 1.2, v: 1.2 };
+export function tegelTexture() {
+  const S = 512;
+  const n = 4;
+  const t = S / n;
+  const [c, g] = makeCanvas(S, S);
+  const rand = rng(83);
+  g.fillStyle = "#5c3b2b";
+  g.fillRect(0, 0, S, S);
+  for (let row = 0; row < n; row++) {
+    for (let col = 0; col < n; col++) {
+      const x = col * t;
+      const y = row * t;
+      const k = 0.85 + rand() * 0.25;
+      g.save();
+      g.beginPath();
+      g.rect(x + 2, y + 2, t - 4, t - 4);
+      g.clip();
+      g.fillStyle = `rgb(${Math.round(186 * k)},${Math.round(104 * k)},${Math.round(72 * k)})`;
+      g.fillRect(x, y, t, t);
+      speckle(g, x, y, t, t, rand, 700, 0.07, 0.1);
+      // aus di tengah: sedikit lebih terang dan halus
+      const wear = g.createRadialGradient(x + t / 2, y + t / 2, 0, x + t / 2, y + t / 2, t * 0.7);
+      wear.addColorStop(0, "rgba(255,220,190,0.08)");
+      wear.addColorStop(1, "rgba(60,25,10,0.12)");
+      g.fillStyle = wear;
+      g.fillRect(x, y, t, t);
+      g.restore();
+    }
+  }
+  return toTexture(c);
+}
+
 // UV planar per sisi kotak: v selalu tegak (sumbu y) agar lapisan bata mendatar
 // dan papan dinding tegak. tile = ukuran satu ulangan tekstur (meter).
 // (ox, oy, oz) = posisi kotak, agar pola antarkotak (mis. di atas dan di bawah

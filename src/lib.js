@@ -1,8 +1,9 @@
 import * as THREE from "three";
 import {
   woodTexture, roofTexture, turfTexture, brickTexture, plankTexture,
+  andesiteBlockTexture, andesiteSlabTexture, tegelTexture,
   applyWoodUV, applyPlanarUV, applyCylinderWoodUV,
-  BRICK_TILE, PLANK_TILE, rng,
+  BRICK_TILE, PLANK_TILE, BLOCK_TILE, SLAB_TILE, TEGEL_TILE, rng,
 } from "./textures.js";
 
 export { rng };
@@ -35,6 +36,11 @@ export const MAT = {
   umpak: lambert(0x77756f),
   plinth: lambert(0x8f8c82),
   floor: lambert(0xb4694a),
+  // bebatur: dinding blok andesit, lis dan anak tangga dari lempeng andesit,
+  // lantai tegel terakota; UV diatur box() atau applyPlanarUV
+  andesite: planar(andesiteBlockTexture(), BLOCK_TILE),
+  andesiteSlab: planar(andesiteSlabTexture(), SLAB_TILE),
+  tegel: planar(tegelTexture(), TEGEL_TILE),
   // papan kayu vertikal (dari blender/kayu_dinding.py); UV diatur box()
   wall: planar(plankTexture(), PLANK_TILE),
   roof: lambert(0xffffff, { map: roofTexture(), side: THREE.DoubleSide }),
