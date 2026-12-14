@@ -148,7 +148,7 @@ export class CameraRig {
       this.orbit.target.copy(target);
       this.orbit.update();
     } else {
-      this.tween = { p0: this.camera.position.clone(), p1: pos, t0: this.orbit.target.clone(), t1: target, k: 0 };
+      this.tween = { p0: this.camera.position.clone(), p1: pos, t0: this.orbit.target.clone(), t1: target, start: performance.now() };
     }
   }
 
@@ -276,7 +276,9 @@ export class CameraRig {
     const o = this.orbit;
     if (this.tween) {
       const tw = this.tween;
-      tw.k = Math.min(1, tw.k + dt / 1.6);
+      // Diukur dari jam dinding, bukan dt per frame (yang dibatasi 0,05 s), agar
+      // perpindahan tetap selesai dalam 1,6 s walau frame rate rendah.
+      tw.k = Math.min(1, (performance.now() - tw.start) / 1600);
       const e = tw.k < 0.5 ? 2 * tw.k * tw.k : 1 - (-2 * tw.k + 2) ** 2 / 2; // ease in-out
       this.camera.position.lerpVectors(tw.p0, tw.p1, e);
       o.target.lerpVectors(tw.t0, tw.t1, e);
